@@ -266,6 +266,8 @@ def create_experiment(
             with dsl.sweep(
                 name="delays_sweep",
                 parameter=delay_sweep_pars,
+                chunk_count=opts.chunk_count,
+                auto_chunking=opts.auto_chunking,
             ):
                 with dsl.section(name="main", alignment=SectionAlignment.RIGHT):
                     for e, e_delays in zip(edges, delay_sweep_pars, strict=False):

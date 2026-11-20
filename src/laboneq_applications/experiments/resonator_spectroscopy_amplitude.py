@@ -296,11 +296,12 @@ def create_experiment(
             with dsl.sweep(
                 name="resonator_frequency_sweep",
                 parameter=freq_sweep_pars,
+                chunk_count=opts.chunk_count,
+                auto_chunking=opts.auto_chunking,
             ):
                 for q, q_amplitude, q_frequency in zip(
                     qubits, amp_sweep_pars, freq_sweep_pars, strict=False
                 ):
-                    qop.set_readout_amplitude(q, amplitude=q_amplitude)
                     qop.set_frequency(q, frequency=q_frequency, readout=True)
                     if opts.use_cw:
                         qop.acquire(
@@ -309,5 +310,9 @@ def create_experiment(
                             kernel_pulses="continuous",
                         )
                     else:
-                        qop.measure(q, handle=dsl.handles.result_handle(q.uid))
+                        qop.measure(
+                            q,
+                            handle=dsl.handles.result_handle(q.uid),
+                            readout_amplitude=q_amplitude,
+                        )
                     qop.delay(q, opts.spectroscopy_reset_delay)

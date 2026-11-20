@@ -3,6 +3,8 @@
 
 """Tunable transmon qubit device setups for testing and demonstration."""
 
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -353,7 +355,7 @@ def tunable_transmon_setup_zqcs(
 
 def _setup_description_zqcs(
     n_qubits: int, *, readout_multiplex: bool
-) -> "SetupDescriptionZQCS":
+) -> SetupDescriptionZQCS:
     """Describes the node cards that the demo layout occupies."""
     from zhinst_zqcs.emulation.setup_description import (
         Frontend,

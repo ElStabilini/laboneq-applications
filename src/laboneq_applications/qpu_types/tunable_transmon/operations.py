@@ -18,6 +18,20 @@ from laboneq_applications.typing import QuantumElements
 
 from .qubit_types import TunableTransmonQubit
 
+
+def _wrap_angle(
+    angle: float | SweepParameter, transition: str | None
+) -> float | SweepParameter:
+    """Wrap `angle` to the shortest rotation on `transition`.
+
+    The result lies in [-π, π] on "ge", which `None` also selects, and in
+    [-2π, 2π] on any other transition. A 2π rotation is a global phase only
+    for a qubit confined to g and e.
+    """
+    period = 2 * np.pi if transition in (None, "ge") else 4 * np.pi
+    return angle - period * np.rint(angle / period)
+
+
 # TODO: Implement multistate 0-1-2 measurement operation
 
 # TODO: Add rotate_xy gate that performs a rotation about an axis in the xy-plane.
@@ -239,6 +253,7 @@ class TunableTransmonOperations(dsl.QuantumOperations):
         kernel_pulses: list[dict]
         | Literal["default", "continuous", "optimal"]
         | None = None,
+        readout_amplitude: float | SweepParameter | None = None,
     ) -> None:
         """Perform a measurement on the qubit.
 
@@ -287,6 +302,9 @@ class TunableTransmonOperations(dsl.QuantumOperations):
                 completely specify a kernel pulse and its parameters (i.e.
                 they must include the `function` parameter and all of its
                 arguments).
+            readout_amplitude:
+                Overrides the `readout_amplitude` parameter of the specified
+                quantum element `q` for this measure operation.
         """
         measure_line, ro_params = q.readout_parameters()
         acquire_line, ro_int_params = q.readout_integration_parameters()
@@ -298,7 +316,7 @@ class TunableTransmonOperations(dsl.QuantumOperations):
 
         dsl.measure(
             measure_signal=q.signals[measure_line],
-            measure_pulse_amplitude=ro_params["amplitude"],
+            measure_pulse_amplitude=readout_amplitude or ro_params["amplitude"],
             measure_pulse_length=ro_params["length"],
             measure_pulse=ro_pulse,
             handle=handle,
@@ -447,6 +465,11 @@ class TunableTransmonOperations(dsl.QuantumOperations):
     ) -> None:
         """Rotate the qubit by the given angle (in radians) about the X axis.
 
+        !!! note
+            The angle is wrapped to [-π, π] on "ge" and to [-2π, 2π] on any
+            other transition, which keeps the pulse amplitude small. Pass
+            `amplitude` to set the amplitude directly.
+
         Arguments:
             q:
                 The qubit to rotate.
@@ -479,6 +502,9 @@ class TunableTransmonOperations(dsl.QuantumOperations):
                 completely replaces the existing pulse parameters.
 
                 Otherwise the values override or extend the existing ones.
+
+        !!! version-changed "Changed in version 27.1.0"
+            The angle is wrapped.
         """
         drive_line, params = q.transition_parameters(transition)
 
@@ -489,6 +515,7 @@ class TunableTransmonOperations(dsl.QuantumOperations):
         if amplitude is None:
             # always do a linear scaling with respect to the pi pulse amplitude from the
             # qubit
+            angle = _wrap_angle(angle, transition)
             amplitude = (angle / self._PI) * params["amplitude_pi"]
         if length is None:
             length = params["length"]
@@ -638,6 +665,11 @@ class TunableTransmonOperations(dsl.QuantumOperations):
     ) -> None:
         """Rotate the qubit by the given angle (in radians) about the Y axis.
 
+        !!! note
+            The angle is wrapped to [-π, π] on "ge" and to [-2π, 2π] on any
+            other transition, which keeps the pulse amplitude small. Pass
+            `amplitude` to set the amplitude directly.
+
         Arguments:
             q:
                 The qubit to rotate.
@@ -670,6 +702,9 @@ class TunableTransmonOperations(dsl.QuantumOperations):
                 completely replaces the existing pulse parameters.
 
                 Otherwise the values override or extend the existing ones.
+
+        !!! version-changed "Changed in version 27.1.0"
+            The angle is wrapped.
         """
         drive_line, params = q.transition_parameters(transition)
 
@@ -680,6 +715,7 @@ class TunableTransmonOperations(dsl.QuantumOperations):
         if amplitude is None:
             # always do a linear scaling with respect to the pi pulse amplitude from the
             # qubit
+            angle = _wrap_angle(angle, transition)
             amplitude = (angle / self._PI) * params["amplitude_pi"]
         if length is None:
             length = params["length"]
@@ -879,6 +915,7 @@ class TunableTransmonOperations(dsl.QuantumOperations):
         phase: float = 0.0,
         length: float | SweepParameter | None = None,
         pulse: dict | None = None,
+        transition: Literal["ge", "ef"] | None = None,
     ) -> None:
         """Long pulse used for qubit spectroscopy that emulates a coherent field.
 
@@ -905,8 +942,18 @@ class TunableTransmonOperations(dsl.QuantumOperations):
                 completely replaces the existing pulse parameters.
 
                 Otherwise, the values override or extend the existing ones.
+            transition:
+                The transition whose drive line the pulse is played on, i.e. `"ge"`
+                or `"ef"`. By default, the pulse is played on `"ge"`.
+
+        !!! version-added "Added in version 27.1.0"
+            The `transition` argument has been added.
         """
-        spec_line, params = q.spectroscopy_parameters()
+        drive_line, _ = q.transition_parameters(transition)
+        _, params = q.spectroscopy_parameters()
+        if transition == "ef":
+            section = dsl.active_section()
+            section.on_system_grid = True
         if amplitude is None:
             amplitude = params["amplitude"]
         if length is None:
@@ -917,7 +964,7 @@ class TunableTransmonOperations(dsl.QuantumOperations):
         )
 
         dsl.play(
-            q.signals[spec_line],
+            q.signals[drive_line],
             amplitude=amplitude,
             phase=phase,
             length=length,
@@ -1143,7 +1190,7 @@ class TunableTransmonOperations(dsl.QuantumOperations):
         self,
         qubits: QuantumElements,
         states: str | tuple = "ge",
-        active_reset: bool = False,  # noqa: FBT001, FBT002
+        active_reset: bool = False,
         active_reset_states: str | tuple = "ge",
         active_reset_repetitions: int = 1,
         feedback_processing_delay: float = 0.0,

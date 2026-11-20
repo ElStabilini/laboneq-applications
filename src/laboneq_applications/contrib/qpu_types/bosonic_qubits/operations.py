@@ -1396,7 +1396,7 @@ class BosonicQubitOperations(dsl.QuantumOperations):
         self,
         qubits: QuantumElements,
         states: str | tuple = "ge",
-        active_reset: bool = False,  # noqa: FBT001, FBT002
+        active_reset: bool = False,
         active_reset_repetitions: int = 1,
         feedback_processing_delay: float = 0.0,
         measure_section_length: float | None = None,

@@ -197,7 +197,7 @@ def fit_oscillation(
 
     def _cosine(
         t: float,
-        A: float,  # noqa: N803
+        A: float,
         osc_freq: float,
         phase: float,
         offset: float,

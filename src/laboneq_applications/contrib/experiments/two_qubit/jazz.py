@@ -35,14 +35,12 @@ from laboneq.workflow.tasks import (
 )
 
 from laboneq_applications.contrib.analysis.two_qubit.jazz import analysis_workflow
-from laboneq_applications.contrib.experiments.two_qubit.options import (
-    TuneupExperiment2QOptions,
-)
 from laboneq_applications.core.validation import (
     validate_flux_driven_edges,
     validate_parallel_two_qubit_experiment,
 )
 from laboneq_applications.experiments.options import (
+    TuneupExperimentOptions,
     TuneUpWorkflowOptions,
 )
 from laboneq_applications.experiments.ramsey import validate_and_convert_detunings
@@ -86,7 +84,7 @@ def experiment_workflow(
     - [compile_experiment][]
     - [run_experiment][]
     - [analysis_workflow][]
-    - [update_qpu][]
+    - [update_qpu_edges][]
 
     Arguments:
         session:
@@ -108,7 +106,8 @@ def experiment_workflow(
             The temporary parameters to update the qubits and couplers with.
         options:
             The options for building the workflow.
-            In addition to options from [WorkflowOptions][]
+            In addition to options from
+            [WorkflowOptions][laboneq.workflow.WorkflowOptions]
 
     Returns:
         result:
@@ -147,7 +146,7 @@ def create_experiment(
     durations: QubitSweepPoints,
     amplitudes: QubitSweepPoints,
     detunings: float | Sequence[float] | None = None,
-    options: TuneupExperiment2QOptions | None = None,
+    options: TuneupExperimentOptions | None = None,
 ) -> Experiment:
     """Creates JAZZ experiment workflow.
 
@@ -166,15 +165,14 @@ def create_experiment(
             The detuning in Hz to generate oscillating qubit occupations.
         options:
             The options for building the experiment.
-            See [TuneupExperiment2QOptions][] and [TuneupExperimentOptions][] for
-            accepted options.
+            See [TuneupExperimentOptions][] for accepted options.
 
     Returns:
         experiment:
             The generated LabOne Q experiment instance to be compiled and executed.
 
     """
-    opts = TuneupExperiment2QOptions() if options is None else options
+    opts = TuneupExperimentOptions() if options is None else options
 
     # get all edges from for the qubit pair and perform checks
     qubits = validate_parallel_two_qubit_experiment(qpu, qubit_pairs)
@@ -236,6 +234,7 @@ def create_experiment(
         with dsl.sweep(
             name="pulse_duration_and_phase_sweep",
             parameter=duration_sweep_pars + phase_sweep_pars,
+            chunk_count=opts.chunk_count,
             auto_chunking=opts.auto_chunking,
         ):
             with dsl.sweep(

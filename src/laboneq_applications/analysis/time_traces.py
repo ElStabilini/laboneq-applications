@@ -93,16 +93,16 @@ class ExtractSamplingRateOptions:
     Attributes:
         sampling_rate:
             The sampling rate of the acquisition instrument that was used to measure
-            the time traces. If `None`, the sampling rate is derived from the acquired
-            raw traces and rounded to the nearest whole GSa/s.
+            the time traces. If `None`, the sampling rate reported by the acquired raw
+            traces is used.
             Default: `None`.
     """
 
     sampling_rate: float | None = workflow.option_field(
         None,
         description=(
-            "The sampling rate of the acquisition instrument. If None, it is derived "
-            "from the acquired raw traces."
+            "The sampling rate of the acquisition instrument. If None, the sampling "
+            "rate reported by the acquired raw traces is used."
         ),
     )
 
@@ -284,14 +284,13 @@ def extract_sampling_rate(
 ) -> float:
     """Extract the sampling rate of the acquisition instrument.
 
-    Unless the sampling rate is given via the options, it is derived from the acquired
-    raw traces of the first qubit: in raw-acquisition mode, the number of acquired
-    samples is the acquisition length requested by the measure operation, which is the
-    qubit parameter `readout_integration_length`, times the sampling rate of the
-    acquisition instrument.
+    Unless the sampling rate is given via the options, it is read from the
+    `sampling_rate` attribute of the acquired raw traces of the first qubit.
 
-    The derived sampling rate is then rounded to the nearest whole GSa/s. To use a
-    different sampling rate, please set the `sampling_rate` option explicitly.
+    !!! version-changed "Changed in version 27.1.0"
+        The sampling rate is read from the acquired raw traces instead of being
+        derived from their length and the qubit parameter
+        `readout_integration_length`.
 
     Arguments:
         qubits:
@@ -312,26 +311,22 @@ def extract_sampling_rate(
 
     Raises:
         ValueError:
-            If the sampling rate is not given via the options and the first qubit has
-            no `readout_integration_length` parameter to derive it from.
+            If the sampling rate is not given via the options and the acquired raw
+            traces do not report one.
     """
     opts = ExtractSamplingRateOptions() if options is None else options
     if opts.sampling_rate is not None:
         return opts.sampling_rate
 
     q = as_quantum_element_list(qubits)[0]
-    if not hasattr(q.parameters, "readout_integration_length"):
+    acquired = result[dsl.handles.result_handle(q.uid, suffix=states[0])]
+    if acquired.sampling_rate is None:
         raise ValueError(
-            f"The sampling rate cannot be derived for {q.uid} because its "
-            "parameters have no readout_integration_length. Please provide the "
-            "sampling_rate."
+            f"The acquired raw traces of {q.uid} report no sampling rate, as for "
+            "results acquired with LabOne Q 26.10.0 or earlier. Please set the "
+            "sampling_rate option."
         )
-    integration_length = q.parameters.readout_integration_length
-
-    trace = result[dsl.handles.result_handle(q.uid, suffix=states[0])].data
-    # The instrument may round the number of samples up to its granularity, so the
-    # ratio overestimates the rate slightly; rounding to whole GSa/s absorbs that.
-    return round(len(trace) / integration_length / 1e9) * 1e9
+    return acquired.sampling_rate
 
 
 @workflow.task

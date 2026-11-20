@@ -9,7 +9,7 @@ The experiment is defined in laboneq_applications.contrib.experiments.
 In this analysis, we determine the time resolved resonator photon number during
 readout. The photon number is determined by tracking the qubits frequency during
 readout.
-"""  # noqa: D205
+"""
 
 from __future__ import annotations
 

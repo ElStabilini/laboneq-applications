@@ -196,7 +196,7 @@ class CompiledExperimentVerifier:
                 The tolerance for the comparison.
                 If not provided, the default tolerance of 1e-12 is used.
         """
-        if len(indices) != 2:  # noqa: PLR2004
+        if len(indices) != 2:
             raise ValueError("Indices must be a tuple of two integers")
         if isinstance(signals, str):
             signals = (signals, signals)

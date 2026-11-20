@@ -183,7 +183,7 @@ def calculate_signal_differences(
             frequencies[max_idx],
         )
 
-    if len(states) > 2:  # noqa: PLR2004
+    if len(states) > 2:
         # Calculate the sum of all the signal differences. When more than two states are
         # measured, we take the optimal readout frequency as the one at which the sum of
         # all the signal difference is maximal

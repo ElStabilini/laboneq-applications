@@ -89,7 +89,7 @@ def analysis_workflow(
 
 
 @workflow.task
-def calculate_data_PSD(  # noqa: N802
+def calculate_data_PSD(
     parametric_amplifier: TWPA | Sequence[TWPA],
     result_pump_on: RunExperimentResults,
     result_pump_off: RunExperimentResults,
@@ -199,7 +199,7 @@ def extract_parametric_amplifier_parameters(
 
 
 @workflow.task
-def plot_2D(  # noqa: N802
+def plot_2D(
     parametric_amplifier: TWPA | Sequence[TWPA],
     parametric_amplifier_parameters: dict,
     fit_results: dict,
@@ -261,7 +261,7 @@ def plot_2D(  # noqa: N802
 
 
 @workflow.task
-def plot_1D(  # noqa: N802
+def plot_1D(
     signal_dict: dict,
     probe_frequency: ArrayLike,
     pump_power: ArrayLike,

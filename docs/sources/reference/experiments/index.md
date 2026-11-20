@@ -17,4 +17,7 @@ This is the `laboneq_applications.experiments` reference documentation.
 * [dispersive_shift](dispersive_shift.md)
 * [iq_blobs](iq_blobs.md)
 * [time_traces](time_traces.md)
+* [single_qubit_rb](single_qubit_rb.md)
+* [two_qubit_rb](two_qubit_rb.md)
+* [two_qubit_irb](two_qubit_irb.md)
 * [options](options.md)

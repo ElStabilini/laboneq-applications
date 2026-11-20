@@ -80,7 +80,6 @@ def analysis_workflow(
     - [fit_data][]
     - [extract_edge_parameters][]
     - [plot_raw_complex_data_1d][]
-    - [plot_population][]
 
     Arguments:
         result:
@@ -96,10 +95,11 @@ def analysis_workflow(
         options:
             The options for building the workflow, passed as an instance of
                 [TuneUpAnalysisWorkflowOptions][].
-            In addition to options from [WorkflowOptions][], the following
-            custom options are supported: `do_fitting`, `do_plotting`, and the options
-            of the [TuneupAnalysisOptions][] class. See the docstring of
-            [TuneUpAnalysisWorkflowOptions][] for more details.
+            In addition to options from
+            [WorkflowOptions][laboneq.workflow.WorkflowOptions], the following
+            custom options are supported: `do_fitting`, `do_plotting`, and the
+            options of the [TuneUpAnalysisWorkflowOptions][] class. See the
+            docstring of [TuneUpAnalysisWorkflowOptions][] for more details.
 
     Returns:
         WorkflowBuilder:
@@ -328,11 +328,10 @@ def extract_edge_parameters(
 
     Arguments:
         edges: The array of topology edges.
-        processed_data_dict: The processed data dictionary.
         fit_results: The fit-results dictionary returned by `fit_data`.
         options:
             The options for extracting the qubit parameters.
-            See [ExtractEdgeParameterOptions][] for accepted options.
+            See [ExtractEdgeParametersOptions][] for accepted options.
 
     Returns:
         Dictionary with extracted tunable coupler parameters and the previous values

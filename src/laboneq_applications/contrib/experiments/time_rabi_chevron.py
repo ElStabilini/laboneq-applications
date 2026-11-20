@@ -235,6 +235,8 @@ def create_experiment(
             with dsl.sweep(
                 name=f"amps_{q.uid}",
                 parameter=SweepParameter(f"length_{q.uid}", q_lengths),
+                chunk_count=opts.chunk_count,
+                auto_chunking=opts.auto_chunking,
             ) as length:
                 with dsl.sweep(
                     name=f"freqs_{q.uid}",

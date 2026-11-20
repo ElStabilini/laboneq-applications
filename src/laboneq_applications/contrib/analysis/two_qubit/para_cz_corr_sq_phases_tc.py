@@ -188,14 +188,12 @@ def fit_phase_oscillations(
 
     def _fit_single(phases: np.ndarray, population: np.ndarray) -> dict:
         """Fit one population vs phase trace, return phase offset and amplitude."""
-        X = np.column_stack(  # noqa: N806
-            [np.cos(phases), np.sin(phases), np.ones(len(phases))]
-        )
+        X = np.column_stack([np.cos(phases), np.sin(phases), np.ones(len(phases))])
         dof = len(phases) - 3
 
         coeffs, _, _, _ = np.linalg.lstsq(X, population, rcond=None)
         a, b = coeffs[0], coeffs[1]
-        A = float(np.sqrt(a**2 + b**2))  # noqa: N806
+        A = float(np.sqrt(a**2 + b**2))
 
         if amplitude_threshold > A or dof < 1:
             return {"phase_offset": np.nan, "phase_offset_err": np.nan, "amplitude": A}
@@ -353,9 +351,9 @@ def plot_population(
 
             if not np.isnan(par["phase_offset"]):
                 phi_dense = np.linspace(phases[0], phases[-1], 300)
-                A = par["amplitude"]  # noqa: N806
+                A = par["amplitude"]
                 phi_0 = par["phase_offset"]
-                C = float(np.mean(population))  # noqa: N806
+                C = float(np.mean(population))
                 pop_fit = A * np.cos(phi_dense + phi_0) + C
                 ax.plot(phi_dense / np.pi, pop_fit, "-", label="Fit")
 

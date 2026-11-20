@@ -69,7 +69,7 @@ def twpa_setup(n_twpas: int) -> DeviceSetup:
         raise ValueError(
             "This testing and demonstration setup requires at least one TWPA.",
         )
-    SHFPPC_DRIVE_LINES: int = 4  # noqa: N806
+    SHFPPC_DRIVE_LINES: int = 4
     if n_twpas > SHFPPC_DRIVE_LINES:
         raise ValueError(
             "This testing and demonstration setup requires 4 or fewer TWPAs.",

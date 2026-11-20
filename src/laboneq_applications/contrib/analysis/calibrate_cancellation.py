@@ -88,7 +88,7 @@ def analysis_workflow(
 
 
 @workflow.task
-def calculate_data_PSD(  # noqa: N802
+def calculate_data_PSD(
     parametric_amplifier: TWPA | Sequence[TWPA],
     result_data: RunExperimentResults,
     result_ref: RunExperimentResults,
@@ -167,7 +167,7 @@ def extract_cancellation_parameters(
 
 
 @workflow.task
-def plot_2D(  # noqa: N802
+def plot_2D(
     parametric_amplifier: TWPA | Sequence[TWPA],
     pa_parameters: dict,
     fit_results: dict,

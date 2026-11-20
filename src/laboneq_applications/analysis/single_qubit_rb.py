@@ -3,12 +3,13 @@
 
 """This module defines the analysis for single qubit randomized benchmarking experiment.
 
-The experiment is defined in laboneq_applications.contrib.experiments.
+The experiment is defined in `laboneq_applications.experiments`.
 
 In this analysis, we first interpret the raw data into qubit populations using
 principal component analysis or rotation and projection on the measured calibration
-states. Then we fit a exponential decay to the qubit population and extract the gate
-fidelity from the fit. Finally, we plot the data and the fit.
+states. Then we fit a exponential decay to the qubit population and extract the
+average fidelity of the Clifford gates from the fit. Finally, we plot the data and the
+fit.
 """
 
 from __future__ import annotations
@@ -18,16 +19,8 @@ from typing import TYPE_CHECKING
 import matplotlib.pyplot as plt
 import numpy as np
 import uncertainties as unc
+from laboneq import workflow
 from laboneq.analysis import fitting as fit_mods
-from laboneq.workflow import (
-    comment,
-    if_,
-    option_field,
-    save_artifact,
-    task,
-    task_options,
-    workflow,
-)
 from uncertainties.umath import exp
 
 from laboneq_applications.analysis.calibration_traces_rotation import (
@@ -57,7 +50,7 @@ if TYPE_CHECKING:
     from laboneq_applications.typing import QuantumElements
 
 
-@task_options(base_class=BasePlottingOptions)
+@workflow.task_options(base_class=BasePlottingOptions)
 class PlotPopulationRBOptions:
     """Options for the `plot_population` task of the RB analysis.
 
@@ -85,23 +78,25 @@ class PlotPopulationRBOptions:
             Default: `True`.
     """
 
-    do_fitting: bool = option_field(True, description="Whether to perform the fit.")
-    do_rotation: bool = option_field(
+    do_fitting: bool = workflow.option_field(
+        True, description="Whether to perform the fit."
+    )
+    do_rotation: bool = workflow.option_field(
         True,
         description="Whether to rotate the raw data based on calibration traces or "
         "principal component analysis.",
     )
-    do_pca: bool = option_field(
+    do_pca: bool = workflow.option_field(
         False,
         description="Whether to perform principal component analysis on the raw data"
         " independent of whether there were calibration traces in the experiment.",
     )
-    cal_states: str | tuple = option_field(
+    cal_states: str | tuple = workflow.option_field(
         "ge", description="The states to prepare in the calibration traces."
     )
 
 
-@workflow
+@workflow.workflow
 def analysis_workflow(
     result: RunExperimentResults,
     qubits: QuantumElements,
@@ -141,12 +136,12 @@ def analysis_workflow(
         qubits, result, length_cliffords, variations
     )
     fit_results = fit_data(qubits, processed_data_dict)
-    with if_(options.do_plotting):
-        with if_(options.do_qubit_population_plotting):
+    with workflow.if_(options.do_plotting):
+        with workflow.if_(options.do_qubit_population_plotting):
             plot_population(qubits, processed_data_dict, fit_results)
 
 
-@task
+@workflow.task
 def calculate_qubit_population_rb(
     qubits: QuantumElements,
     result: RunExperimentResults,
@@ -221,7 +216,7 @@ def calculate_qubit_population_rb(
     return processed_data_dict
 
 
-@task
+@workflow.task
 def fit_data(
     qubits: QuantumElements,
     processed_data_dict: dict[str, dict[str, ArrayLike]],
@@ -270,12 +265,12 @@ def fit_data(
             )
             fit_results[q.uid] = fit_res
         except ValueError as err:
-            comment(f"Fit failed for {q.uid}: {err}.")
+            workflow.comment(f"Fit failed for {q.uid}: {err}.")
 
     return fit_results
 
 
-@task
+@workflow.task
 def plot_population(
     qubits: QuantumElements,
     processed_data_dict: dict[str, dict[str, ArrayLike]],
@@ -348,9 +343,11 @@ def plot_population(
                 fit_res_qb.params["decay_rate"].value,
                 fit_res_qb.params["decay_rate"].stderr,
             )
-            fidelity_fit = exp(-decay_fit)
+            # The average fidelity of a single-qubit Clifford is (1 + p) / 2, where
+            # p = exp(-decay_rate) is the depolarizing parameter of the decay.
+            fidelity_fit = (1 + exp(-decay_fit)) / 2
             textstr = (
-                "gate fidelity = "
+                "Clifford fidelity = "
                 f"{fidelity_fit.nominal_value:.4f} $\\pm$ "
                 f"{fidelity_fit.std_dev:.4f}"
             )
@@ -364,7 +361,7 @@ def plot_population(
         )
 
         if opts.save_figures:
-            save_artifact(f"RB_{q.uid}", fig)
+            workflow.save_artifact(f"RB_{q.uid}", fig)
 
         if opts.close_figures:
             plt.close(fig)

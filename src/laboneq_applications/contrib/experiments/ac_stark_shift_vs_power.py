@@ -19,7 +19,7 @@ is applied in parallel on all the qubits. Since this experiment sweeps the
 amplitude of the readout line and uses its hardware oscillator, it can only be run
 in parallel on qubits whose measure lines use distinct QA channels.
 
-The Acquisition mode is restricted to SPECTROSCOPY mode on QCCS or INTEGRATION mode on
+The acquisition type is restricted to SPECTROSCOPY on QCCS or INTEGRATION on
 ZQCS, both utilizing Hardware modulation.
 """
 
@@ -95,7 +95,7 @@ def experiment_workflow(
     - [create_experiment][]
     - [compile_experiment][]
     - [run_experiment][]
-    - [analysis_workflow][]
+    - [analysis_workflow][laboneq_applications.contrib.analysis.ac_stark_shift_vs_power.analysis_workflow]
     - [update_qpu][]
 
     Arguments:
@@ -283,15 +283,20 @@ def create_experiment(
             with dsl.sweep(
                 name="qubit_frequency_sweep",
                 parameter=freq_sweep_pars,
+                chunk_count=opts.chunk_count,
+                auto_chunking=opts.auto_chunking,
             ):
                 for q, q_amplitude, q_frequency in zip(
                     qubits, amp_sweep_pars, freq_sweep_pars, strict=False
                 ):
                     qop.set_frequency(q, q_frequency)
-                    qop.set_readout_amplitude(q, amplitude=q_amplitude)
                     # omit_reserves lets the spectroscopy drive and the measure pulse
                     # play simultaneously, such that the readout photons Stark shift
                     # the qubit frequency during the spectroscopy drive
                     qop.qubit_spectroscopy_drive.omit_reserves(q)
-                    qop.measure.omit_reserves(q, dsl.handles.result_handle(q.uid))
+                    qop.measure.omit_reserves(
+                        q,
+                        dsl.handles.result_handle(q.uid),
+                        readout_amplitude=q_amplitude,
+                    )
                     qop.passive_reset(q, delay=opts.spectroscopy_reset_delay)

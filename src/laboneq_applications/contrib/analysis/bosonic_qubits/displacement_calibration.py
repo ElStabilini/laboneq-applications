@@ -636,7 +636,7 @@ def _fit_amp_per_unit_beta(
 
     # Only use points where n_bar > 0 (skip the origin issues)
     mask = beta > 0
-    if np.sum(mask) < 2:  # noqa: PLR2004
+    if np.sum(mask) < 2:
         return np.nan
 
     # Fit a line through the origin: amplitude = slope * beta

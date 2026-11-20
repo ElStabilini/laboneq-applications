@@ -150,12 +150,12 @@ class TunableTransmonQubitParameters(QuantumParameters):
 
     # qubit coherence times
 
-    ge_T1: float = 0  # noqa: N815
-    ge_T2: float = 0  # noqa: N815
-    ge_T2_star: float = 0  # noqa: N815
-    ef_T1: float = 0  # noqa: N815
-    ef_T2: float = 0  # noqa: N815
-    ef_T2_star: float = 0  # noqa: N815
+    ge_T1: float = 0
+    ge_T2: float = 0
+    ge_T2_star: float = 0
+    ef_T1: float = 0
+    ef_T2: float = 0
+    ef_T2_star: float = 0
 
     # local oscillators
 
@@ -465,7 +465,7 @@ class TunableTransmonQubit(QuantumElement):
 
         return integration_kernels
 
-    def calibration(self) -> Calibration:  # noqa: C901, PLR0912
+    def calibration(self) -> Calibration:
         """Generate calibration from the parameters and attached signal lines.
 
         Set the readout_integration_discrimination_thresholds and disable the modulation

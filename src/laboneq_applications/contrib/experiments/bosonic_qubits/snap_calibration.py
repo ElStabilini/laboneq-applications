@@ -58,6 +58,10 @@ from laboneq.workflow.tasks import run_experiment as _run_experiment
 from laboneq_applications.contrib.analysis.bosonic_qubits import (
     snap_calibration as snap_calibration_analysis,
 )
+from laboneq_applications.contrib.analysis.bosonic_qubits.snap_calibration import (
+    amplitude_analysis_workflow,
+    phase_analysis_workflow,
+)
 from laboneq_applications.conversion import (
     as_quantum_element_list,
     sweeps_per_quantum_element,
@@ -105,21 +109,19 @@ class SnapAmplitudeExperimentOptions:
             pulse used for state preparation.
         memory_drive_length:
             Override for the displacement pulse length in seconds.
-        chunk_count:
-            Number of chunks the real-time sweep is split into.
-            Default: 1 (0 = auto chunking).
     """
 
     selective_drive_pulse: dict | None = None
     selective_drive_length: float | None = None
     memory_drive_pulse: dict | None = None
     memory_drive_length: float | None = None
-    chunk_count: int = 1  # 0 = auto chunking
 
 
 @workflow.task_options(base_class=BaseExperimentOptions)
 class SnapPhaseExperimentOptions:
     """Options for the SNAP phase calibration experiment (Part 2).
+
+    `chunk_count` and `auto_chunking` apply to the inner (beta-phase) sweep.
 
     Attributes:
         selective_drive_pulse:
@@ -139,10 +141,6 @@ class SnapPhaseExperimentOptions:
         wigner_displacement_length:
             Override for the Wigner displacement pulse length in
             seconds.
-        chunk_count:
-            Number of chunks the real-time sweep is split into.
-            Default: 1 (0 = auto chunking). Applies to the inner
-            (beta-phase) sweep.
     """
 
     selective_drive_pulse: dict | None = None
@@ -151,7 +149,6 @@ class SnapPhaseExperimentOptions:
     memory_drive_length: float | None = None
     wigner_displacement_pulse: dict | None = None
     wigner_displacement_length: float | None = None
-    chunk_count: int = 1  # 0 = auto chunking
 
 
 @workflow.workflow_options(base_class=TuneUpWorkflowOptions)
@@ -285,7 +282,7 @@ def experiment_workflow(
     # Part 2 (phase calibration) consumes the π amplitude extracted by the
     # Part 1 analysis, so it can only run when do_analysis is enabled.
     with workflow.if_(options.do_analysis):
-        amp_analysis = snap_calibration_analysis.amplitude_analysis_workflow(
+        amp_analysis = amplitude_analysis_workflow(
             amp_result, temp_qubits, amplitudes_transmon, photon_number_memory
         )
         amp_parameters = amp_analysis.output
@@ -304,7 +301,7 @@ def experiment_workflow(
             )
             phase_compiled = compile_phase_experiment(session, phase_exp)
             phase_result = run_phase_experiment(session, phase_compiled)
-            phase_analysis = snap_calibration_analysis.phase_analysis_workflow(
+            phase_analysis = phase_analysis_workflow(
                 phase_result,
                 temp_qubits,
                 photon_number_memory,
@@ -375,11 +372,9 @@ def create_amplitude_experiment(
     sweep_kwargs = {
         "uid": f"snap_amp_n{n}",
         "parameter": amp_params,
+        "chunk_count": opts.chunk_count,
+        "auto_chunking": opts.auto_chunking,
     }
-    if opts.chunk_count > 0:
-        sweep_kwargs["chunk_count"] = opts.chunk_count
-    else:
-        sweep_kwargs["auto_chunking"] = True
 
     with dsl.acquire_loop_rt(
         count=opts.count,
@@ -526,12 +521,10 @@ def create_phase_experiment(
     inner_kwargs = {
         "uid": f"snap_betaphase_n{n}",
         "parameter": phase_wigner_params,
+        # Chunk the inner (typically larger) axis only.
+        "chunk_count": opts.chunk_count,
+        "auto_chunking": opts.auto_chunking,
     }
-    # Chunk the inner (typically larger) axis only.
-    if opts.chunk_count > 0:
-        inner_kwargs["chunk_count"] = opts.chunk_count
-    else:
-        inner_kwargs["auto_chunking"] = True
 
     # Per-qubit calibrated pi amplitudes; resolved at compile time.
     amp_pi_per_qubit = []

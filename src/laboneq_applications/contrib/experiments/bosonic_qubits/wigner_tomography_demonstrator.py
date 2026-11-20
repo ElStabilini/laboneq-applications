@@ -57,8 +57,8 @@ from laboneq.workflow.tasks import (
     run_experiment,
 )
 
-from laboneq_applications.contrib.analysis.bosonic_qubits import (
-    wigner_tomography_demonstrator as wigner_tomography_demonstrator_analysis,
+from laboneq_applications.contrib.analysis.bosonic_qubits.wigner_tomography_demonstrator import (
+    analysis_workflow,
 )
 from laboneq_applications.conversion import as_quantum_element_list
 from laboneq_applications.experiments.options import (
@@ -93,15 +93,10 @@ class WignerTomographyExperimentOptions:
             ``DISCRIMINATION``. Requires calibrated
             discrimination thresholds on the readout acquire
             line.
-        chunk_count:
-            Number of chunks the real-time sweep is split into.
-            Default: 1 (0 = auto chunking). Adjusting this can help manage memory usage
-            and experiment duration, especially for large 2D scans.
     """
 
     averaging_mode: AveragingMode = AveragingMode.CYCLIC
     acquisition_type: AcquisitionType = AcquisitionType.DISCRIMINATION
-    chunk_count: int = 1  # 0 = auto chunking
 
 
 @workflow.workflow_options
@@ -141,10 +136,6 @@ def experiment_workflow(
     - [compile_experiment][]
     - [run_experiment][]
     - [analysis_workflow][]
-
-    Steps that can be added in the future include:
-
-    - [update_qpu][]
 
     The workflow supports two scan modes:
 
@@ -223,9 +214,7 @@ def experiment_workflow(
     compiled_exp = compile_experiment(session, exp)
     result = run_experiment(session, compiled_exp)
     with workflow.if_(options.do_analysis):
-        wigner_tomography_demonstrator_analysis.analysis_workflow(
-            result, temp_qubits, sweep_data
-        )
+        analysis_workflow(result, temp_qubits, sweep_data)
     workflow.return_(result)
 
 
@@ -299,11 +288,9 @@ def create_experiment(
         "uid": "wigner_sweep",
         # All amp and phase parameters advance in lockstep.
         "parameter": amp_params + phase_params,
+        "chunk_count": opts.chunk_count,
+        "auto_chunking": opts.auto_chunking,
     }
-    if opts.chunk_count > 0:
-        sweep_kwargs["chunk_count"] = opts.chunk_count
-    else:
-        sweep_kwargs["auto_chunking"] = True
 
     with dsl.acquire_loop_rt(
         count=opts.count,

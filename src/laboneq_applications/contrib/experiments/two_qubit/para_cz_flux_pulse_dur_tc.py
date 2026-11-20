@@ -162,7 +162,7 @@ def create_experiment(
     Raises:
         ValueError:
             If qubits in different pairs share resources, or if the topology has
-            no ``"cz"`` edge of type [TunableCoupler][] between any of the pairs.
+            no ``"cz"`` edge of type ``TunableCoupler`` between any of the pairs.
     """
     # Define the custom options for the experiment
     opts = TuneupExperimentOptions() if options is None else options
@@ -204,6 +204,8 @@ def create_experiment(
         with dsl.sweep(
             name="pulse_duration_sweep",
             parameter=duration_sweep_pars,
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ):
             if opts.active_reset:
                 qop.active_reset(

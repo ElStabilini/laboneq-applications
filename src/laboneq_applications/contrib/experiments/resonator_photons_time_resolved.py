@@ -13,8 +13,8 @@ photons according to:
 The pulse sequence for the resonator photon number time resolution experiment is as
 follows:
 
-   ----------------------- [ delay(sweep)][ spectr ]
-qb - [ prep transition ] - [    measure inspect    ] - [ clear time ] - [ measure ]
+       ----------------------- [ delay(sweep)][ spectr ]
+    qb - [ prep transition ] - [    measure inspect    ] - [ clear time ] - [ measure ]
 
 If multiple qubits are passed to the `run` workflow, the above pulses are applied
 in parallel on all the qubits.
@@ -87,7 +87,7 @@ def experiment_workflow(
     - [create_experiment][]
     - [compile_experiment][]
     - [run_experiment][]
-    - [analysis_workflow][]
+    - [analysis_workflow][laboneq_applications.contrib.analysis.resonator_photons_time_resolved.analysis_workflow]
 
     !!! version-removed "Removed in version 26.7.0"
         The `qubits` argument of type `QuantumElements` has been removed.
@@ -283,6 +283,8 @@ def create_experiment(
             with dsl.sweep(
                 name=f"time_sweep_{q.uid}",
                 parameter=SweepParameter(f"sweep_{q.uid}", q_times),
+                chunk_count=opts.chunk_count,
+                auto_chunking=opts.auto_chunking,
             ) as time:
                 with dsl.sweep(
                     name=f"freqs_{q.uid}",

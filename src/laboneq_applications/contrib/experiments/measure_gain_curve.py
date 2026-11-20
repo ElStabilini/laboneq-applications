@@ -174,7 +174,7 @@ def create_experiment(
     parametric_amplifier: TWPA | Sequence[TWPA],
     probe_frequency: ArrayLike,
     pump_power: ArrayLike,
-    pump_on: bool = False,  # noqa: FBT001, FBT002
+    pump_on: bool = False,
     options: TWPASpectroscopyExperimentOptions | None = None,
 ) -> Experiment:
     """Creates a Gain Curve Experiment.
@@ -250,6 +250,8 @@ def create_experiment(
         with dsl.sweep(
             name=f"power_{parametric_amplifier.uid}",
             parameter=SweepParameter(f"powers_{parametric_amplifier.uid}", pump_power),
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ) as power:
             with dsl.sweep(
                 name=f"freq_{parametric_amplifier.uid}",

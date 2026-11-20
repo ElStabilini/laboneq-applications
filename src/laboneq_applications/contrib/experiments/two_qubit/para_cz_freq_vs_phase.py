@@ -205,6 +205,8 @@ def create_experiment(
         with dsl.sweep(
             name="frequency_sweep",
             parameter=frequency_sweep_pars,
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ):
             with dsl.sweep(
                 name="phase_sweep",

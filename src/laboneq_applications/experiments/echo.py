@@ -38,6 +38,9 @@ from laboneq.workflow.tasks import (
 )
 
 from laboneq_applications.analysis.echo import analysis_workflow
+from laboneq_applications.analysis.options import (
+    ExtractQubitParametersTransitionOptions,
+)
 from laboneq_applications.conversion import (
     as_quantum_element_list,
     sweeps_per_quantum_element,
@@ -281,6 +284,8 @@ def create_experiment(
         with dsl.sweep(
             name="echo_sweep",
             parameter=delays_sweep_pars,
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ):
             if opts.active_reset:
                 qop.active_reset(
@@ -322,6 +327,7 @@ def evaluate_experiment(
     analysis_results: WorkflowResult,
     qubits: QuantumElements,
     evaluation_parameters: dict[str, Any] | None = None,
+    options: ExtractQubitParametersTransitionOptions | None = None,
 ) -> dict[str, dict[str, bool]]:
     """Evaluates the Hahn echo analysis workflow result.
 
@@ -332,16 +338,20 @@ def evaluate_experiment(
             The qubits to run the experiments on.
         evaluation_parameters:
             The evaluation parameters.
+        options:
+            The options for this task as an instance of
+            [ExtractQubitParametersTransitionOptions][].
 
     Returns:
         The evaluation flags.
     """
+    opts = ExtractQubitParametersTransitionOptions() if options is None else options
     return evaluate_parameter_and_fit_r2_thresholds(
         analysis_results.output["old_parameter_values"],
         analysis_results.output["new_parameter_values"],
         analysis_results.tasks["fit_data"].output,
         qubits,
-        parameter="ge_T2",
+        parameter=f"{opts.transition}_T2",
         default_parameter_threshold=0.00001,
         default_fit_r2_threshold=0.94,
         evaluation_parameters=evaluation_parameters,

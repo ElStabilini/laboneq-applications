@@ -1,0 +1,1 @@
+::: laboneq_applications.contrib.experiments.bosonic_qubits.memory_spectroscopy

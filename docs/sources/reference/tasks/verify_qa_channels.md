@@ -1,0 +1,1 @@
+::: laboneq_applications.tasks.verify_qa_channels

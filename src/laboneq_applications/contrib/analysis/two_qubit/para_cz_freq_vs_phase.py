@@ -204,9 +204,7 @@ def fit_phase_oscillations(
             population = np.asarray(data["population"])  # [N_freq, N_phase]
 
             # Design matrix: columns are [cos(φ), sin(φ), 1]
-            X = np.column_stack(  # noqa: N806
-                [np.cos(phases), np.sin(phases), np.ones(len(phases))]
-            )
+            X = np.column_stack([np.cos(phases), np.sin(phases), np.ones(len(phases))])
             n_params = X.shape[1]
             dof = len(phases) - n_params
 
@@ -220,7 +218,7 @@ def fit_phase_oscillations(
 
                 coeffs, _, _, _ = np.linalg.lstsq(X, row, rcond=None)
                 a, b = coeffs[0], coeffs[1]
-                A = float(np.sqrt(a**2 + b**2))  # noqa: N806
+                A = float(np.sqrt(a**2 + b**2))
                 amplitudes[i_f] = A
 
                 if amplitude_threshold > A or dof < 1:

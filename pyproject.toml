@@ -1,14 +1,15 @@
 [build-system]
-requires = ["setuptools>=65.0.0", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["uv_build >= 0.13, < 0.14"]
+build-backend = "uv_build"
 
 [project]
 name = "laboneq_applications"
 description = "Library of LabOne Q experiments, analysis functions, and more."
 # Always the version of laboneq, set by `ci/scripts/set_version.py` and `just bump-version`.
-version = "26.10.1"
-license = { text = "Apache 2.0" }
-requires-python = ">=3.10"
+version = "27.1.0b1"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
 readme = "README.md"
 authors = [
   { name = "Zurich Instruments Development Team", email = "info@zhinst.com" },
@@ -19,18 +20,18 @@ classifiers = [
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: Apache Software License",
   "Operating System :: MacOS",
   "Operating System :: Microsoft :: Windows",
   "Operating System :: POSIX :: Linux",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: Scientific/Engineering",
 ]
 dependencies = [
-  "laboneq ~= 26.10.1",
+  "laboneq >= 26.7.0",
   "typing_extensions >= 4.5.0",
   "uncertainties >= 3.2.2",
   "numpy >= 2",
@@ -38,8 +39,6 @@ dependencies = [
   "matplotlib >= 3.10",
   "lmfit >= 1.3.0",
   "scikit-learn >= 1.5.2",
-  "qiskit >= 2.0.0",
-  "qiskit_experiments >= 0.10.0",
 ]
 
 [project.urls]
@@ -56,18 +55,10 @@ dev = [
   "pytest >= 8.3.4",
   "pytest-xdist >= 3.6.1",
   "qcodes >= 0.52.0",
-  "ruff ==0.15.12",
+  "qiskit >= 2.0.0",           # used by the OpenQASM notebooks
+  "ruff >=0.17.3, <0.18",
   "scikit-optimize >= 0.10.2",
 ]
-
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["laboneq_applications*"]
-namespaces = false
-
-[tool.setuptools]
-zip-safe = false
-include-package-data = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -81,7 +72,20 @@ src = ["src", "benchmarks"]
 # The public repository does not extend the LabOne Q config, so the rules and settings
 # below repeat what it needs of it.
 [tool.ruff.lint]
-extend-select = ["B", "PERF", "E", "W", "YTT", "Q", "I", "FA", "RUF022"]
+select = [
+  "B",
+  "PERF",
+  "F",
+  "E",
+  "W",
+  "YTT",
+  "Q",
+  "I",
+  "FA",
+  "RUF022",
+  "RUF100",
+  "UP",
+]
 ignore = [
   "E501",
   "F405",

@@ -27,7 +27,9 @@ along with qubits and quantum operations:
 * [ZZ Coupling Strength with Tunable Couplers](01_workflows/15_zz_coupling.ipynb)
 * [CZ Gate Calibration with Tunable Couplers](01_workflows/16_cz_tuneup.ipynb)
 * [AC Stark Shift vs Power](01_workflows/17_ac_stark_vs_power.ipynb)
-* [Single-Qubit Randomized Benchmarking](../../../reference/contrib/experiments/single_qubit_randomized_benchmarking.md)
+* [Single-Qubit Randomized Benchmarking](01_workflows/18_single_qubit_randomized_benchmarking.ipynb)
+* [Two-Qubit Randomized Benchmarking](01_workflows/19_two_qubit_randomized_benchmarking.ipynb)
+* [Two-Qubit Interleaved Randomized Benchmarking](01_workflows/20_two_qubit_interleaved_randomized_benchmarking.ipynb)
 
 ## Tune-Up Guides
 
@@ -56,6 +58,6 @@ and using your own pulse sequences in LabOne Q, from tune-up to advanced experim
 ### Additional Experiments
 
 * [Active Reset](02_pulse_sequences/02_advanced_qubit_experiments/00_active_qubit_reset_shfsg_shfqa_shfqc.ipynb)
-* [Randomized Benchmarking](../04_qasm/02_RandomizedBenchmarking_from_Qiskit.ipynb)
+* [Randomized Benchmarking](02_pulse_sequences/02_advanced_qubit_experiments/01_randomized_benchmarking.ipynb)
 
 Look at the navigation to see the full list of available experiments.

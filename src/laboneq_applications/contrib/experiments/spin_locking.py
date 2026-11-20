@@ -232,7 +232,7 @@ def create_experiment(
     """
     # Define the custom options for the experiment
     opts = SpinLockingExperimentOptions() if options is None else options
-    angle = rel_amp * np.pi if rel_amp is not None else np.pi
+    rel_amp = 1.0 if rel_amp is None else rel_amp
 
     qop = qpu.quantum_operations
     with dsl.acquire_loop_rt(
@@ -244,15 +244,19 @@ def create_experiment(
         reset_oscillator_phase=opts.reset_oscillator_phase,
     ):
         for q, q_lengths in sweeps_per_quantum_element(qubits, lengths):
+            _, drive_params = q.transition_parameters(opts.transition)
             with dsl.sweep(
                 name=f"length_{q.uid}",
                 parameter=SweepParameter(f"length_{q.uid}", q_lengths),
+                chunk_count=opts.chunk_count,
+                auto_chunking=opts.auto_chunking,
             ) as length:
                 qop.prepare_state(q, opts.transition[0])
                 qop.x90(q, opts.transition)
                 qop.ry(
                     q,
-                    angle=angle,
+                    angle=None,
+                    amplitude=rel_amp * drive_params["amplitude_pi"],
                     transition=opts.transition,
                     length=length,
                     pulse=opts.pulse,
@@ -280,7 +284,7 @@ def gaussian_square_sweep(
     x: ArrayLike,
     risefall_in_samples: int | None = None,
     sigma: float | None = 1 / 3,
-    zero_boundaries: bool | None = False,  # noqa: FBT001, FBT002
+    zero_boundaries: bool | None = False,
     **_,
 ) -> None:
     """Create a square waveform with gaussian sides.

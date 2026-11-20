@@ -268,7 +268,7 @@ class TWPAOperations(QuantumOperations):
         twpa: TWPA,
         cancellation_attenuation: float | SweepParameter,
         cancellation_phaseshift: float | SweepParameter,
-        cancellation: bool,  # noqa: FBT001
+        cancellation: bool,
         calibration: Calibration | None = None,
     ) -> None:
         """Sets the pump cancellation of the given twpa.

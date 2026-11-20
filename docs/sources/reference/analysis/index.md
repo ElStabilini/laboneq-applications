@@ -5,6 +5,7 @@ This is the `laboneq_applications.analysis` reference documentation.
 ## Contents
 
 * [resonator_spectroscopy](resonator_spectroscopy.md)
+* [resonator_spectroscopy_dc_bias](resonator_spectroscopy_dc_bias.md)
 * [qubit_spectroscopy](qubit_spectroscopy.md)
 * [amplitude_rabi](amplitude_rabi.md)
 * [ramsey](ramsey.md)
@@ -15,6 +16,9 @@ This is the `laboneq_applications.analysis` reference documentation.
 * [dispersive_shift](dispersive_shift.md)
 * [iq_blobs](iq_blobs.md)
 * [time_traces](time_traces.md)
+* [single_qubit_rb](single_qubit_rb.md)
+* [two_qubit_rb](two_qubit_rb.md)
+* [two_qubit_irb](two_qubit_irb.md)
 * [spectroscopy_two_dimensional_plotting](spectroscopy_two_dimensional_plotting.md)
 * [calibration_traces_rotation](calibration_traces_rotation.md)
 * [fitting_helpers](fitting_helpers.md)

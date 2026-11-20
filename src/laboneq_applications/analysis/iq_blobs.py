@@ -234,7 +234,7 @@ def fit_data(
         clf = LinearDiscriminantAnalysis()
         try:
             clf.fit(shots_combined, ideal_states_shots)
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             workflow.log(logging.ERROR, "Fit failed for %s: %s.", q.uid, err)
         else:
             fit_results[q.uid] = clf
@@ -365,7 +365,7 @@ def plot_iq_blobs(
         if len(states) > 1 and fit_results is not None and q.uid in fit_results:
             clf = fit_results[q.uid]
             # plot discrimination lines
-            levels = None if len(states) > 2 else [0.5]  # noqa: PLR2004
+            levels = None if len(states) > 2 else [0.5]
             DecisionBoundaryDisplay.from_estimator(
                 clf,
                 shots_combined,

@@ -56,7 +56,7 @@ if TYPE_CHECKING:
     from laboneq_applications.typing import QuantumElements, QubitSweepPoints
 
 
-@workflow.workflow(name="resonator_spectroscopy_amplitude_qflux")
+@workflow.workflow(name="resonator_spectroscopy_qflux")
 def experiment_workflow(
     session: Session,
     qpu: QPU,
@@ -186,10 +186,11 @@ def create_experiment(
             points.
         options:
             The options for building the experiment.
-            See [SpectroscopyExperimentOptions][] and [BaseExperimentOptions][] for
-            accepted options.
-            Overwrites the options from [TuneupExperimentOptions][] and
-            [BaseExperimentOptions][].
+            See [ResonatorSpectroscopyExperimentOptions][] and
+            [BaseExperimentOptions][laboneq_applications.experiments.options.BaseExperimentOptions]
+            for accepted options.
+            Overwrites the options from
+            [BaseExperimentOptions][laboneq_applications.experiments.options.BaseExperimentOptions].
 
     Returns:
         experiment:
@@ -263,6 +264,8 @@ def create_experiment(
         with dsl.sweep(
             name="flux_pulse_amplitude_sweep",
             parameter=amp_sweep_pars,
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ):
             with dsl.sweep(
                 name="resonator_frequency_sweep",

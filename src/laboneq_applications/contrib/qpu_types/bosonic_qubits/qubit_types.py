@@ -229,9 +229,9 @@ class BosonicQubitParameters(QuantumParameters):
     # Memory cavity parameters
     # ----------------------------------------------------------------
 
-    memory_T1: float = 0  # noqa: N815
-    memory_T2: float = 0  # noqa: N815
-    memory_T2_star: float = 0  # noqa: N815
+    memory_T1: float = 0
+    memory_T2: float = 0
+    memory_T2_star: float = 0
     memory_self_kerr: float = 0
 
     memory_lo_frequency: float | None = None
@@ -259,9 +259,9 @@ class BosonicQubitParameters(QuantumParameters):
     # Ancilla transmon parameters
     # ----------------------------------------------------------------
 
-    transmon_T1: float = 0  # noqa: N815
-    transmon_T2: float = 0  # noqa: N815
-    transmon_T2_star: float = 0  # noqa: N815
+    transmon_T1: float = 0
+    transmon_T2: float = 0
+    transmon_T2_star: float = 0
 
     transmon_lo_frequency: float | None = None
     transmon_resonance_frequency_at_n0: float | None = None
@@ -282,17 +282,17 @@ class BosonicQubitParameters(QuantumParameters):
 
     max_photon_number: int = 5
 
-    selective_transmon_Rx_length: float = 2e-6  # noqa: N815
-    selective_transmon_Rx_pulse: dict = attrs.field(  # noqa: N815
+    selective_transmon_Rx_length: float = 2e-6
+    selective_transmon_Rx_pulse: dict = attrs.field(
         factory=lambda: {
             "function": "gaussian",
             "sigma": 0.25,
         },
     )
-    selective_transmon_X180_amplitudes: list[float] = attrs.field(  # noqa: N815
+    selective_transmon_X180_amplitudes: list[float] = attrs.field(
         factory=lambda: [0.1] * 6,
     )
-    selective_transmon_X90_amplitudes: list[float] = attrs.field(  # noqa: N815
+    selective_transmon_X90_amplitudes: list[float] = attrs.field(
         factory=lambda: [0.05] * 6,
     )
 
@@ -459,7 +459,7 @@ class BosonicQubitParameters(QuantumParameters):
             return None
         return f_rf - self.transmon_lo_frequency
 
-    def selective_transmon_X180_amplitude(self, n: int = 0) -> float:  # noqa: N802
+    def selective_transmon_X180_amplitude(self, n: int = 0) -> float:
         """Calibrated selective π-pulse amplitude for photon number n.
 
         Arguments:
@@ -478,7 +478,7 @@ class BosonicQubitParameters(QuantumParameters):
             )
         return self.selective_transmon_X180_amplitudes[n]
 
-    def selective_transmon_X90_amplitude(self, n: int = 0) -> float:  # noqa: N802
+    def selective_transmon_X90_amplitude(self, n: int = 0) -> float:
         """Calibrated selective π/2-pulse amplitude for photon number n.
 
         Arguments:
@@ -592,7 +592,7 @@ class BosonicQubit(QuantumElement):
         """
         return f"drive_transmon_at_n{n}"
 
-    def selective_transmon_Rx_parameters(  # noqa: N802
+    def selective_transmon_Rx_parameters(
         self,
         n: int = 0,
     ) -> tuple[str, dict]:
@@ -791,7 +791,7 @@ class BosonicQubit(QuantumElement):
 
         return integration_kernels
 
-    def calibration(  # noqa: C901, PLR0912, PLR0915
+    def calibration(
         self,
     ) -> Calibration:
         """Generate calibration from parameters and signal lines.

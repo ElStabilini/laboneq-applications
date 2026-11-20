@@ -1,0 +1,1 @@
+::: laboneq_applications.contrib.analysis.zz_coupling_strength

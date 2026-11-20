@@ -3,6 +3,8 @@
 
 """The workflow automation logic."""
 
+from __future__ import annotations
+
 import bisect
 from abc import abstractmethod
 from typing import TYPE_CHECKING
@@ -21,7 +23,7 @@ class WorkflowLogic(AutomationLogic):
     """Workflow decision logic."""
 
     @abstractmethod
-    def run_executable_core(self, layer: "WorkflowLayer") -> tuple[str | None, dict]:
+    def run_executable_core(self, layer: WorkflowLayer) -> tuple[str | None, dict]:
         """The core of the `run_executable` method.
 
         !!! note
@@ -59,7 +61,7 @@ class AdaptFrequencyRange(WorkflowLogic):
             raise ValueError(f"Value {x} is less than all bucket lower bounds!")
         return s[keys[idx]]
 
-    def run_executable_core(self, layer: "WorkflowLayer") -> tuple[str, dict]:
+    def run_executable_core(self, layer: WorkflowLayer) -> tuple[str, dict]:
         """Run adapt frequency range."""
         new_params = {}
         for q in layer.quantum_elements:

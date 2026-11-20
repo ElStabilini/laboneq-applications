@@ -254,8 +254,8 @@ def create_experiment(
     parametric_amplifier: TWPA | Sequence[TWPA],
     pump_frequency: ArrayLike,
     pump_power: ArrayLike,
-    pump_on: bool = False,  # noqa: FBT001, FBT002
-    probe_on: bool = False,  # noqa: FBT001, FBT002
+    pump_on: bool = False,
+    probe_on: bool = False,
     options: TWPATuneUpExperimentOptions | None = None,
 ) -> Experiment:
     """Creates a TWPA tune up Experiment.
@@ -336,6 +336,8 @@ def create_experiment(
             with dsl.sweep(
                 name=f"power_{parametric_amplifier.uid}",
                 parameter=power,
+                chunk_count=opts.chunk_count,
+                auto_chunking=opts.auto_chunking,
             ) as power:
                 with dsl.sweep(
                     name=f"freq_{parametric_amplifier.uid}",

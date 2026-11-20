@@ -239,7 +239,7 @@ def validate_and_convert_qubits_sweeps(
         return [qubits], [sweep_points]
     if len(qubits) != len(sweep_points):
         raise ValueError("Length of qubits and sweep points must be the same.")
-    if sweep_points.ndim != 2:  # noqa: PLR2004
+    if sweep_points.ndim != 2:
         raise ValueError(
             "All elements of sweep points must be arrays or lists of numbers.",
         )

@@ -26,6 +26,7 @@ from laboneq_applications.analysis.fitting_helpers import lorentzian_fit
 from laboneq_applications.analysis.options import (
     BasePlottingOptions,
     DoFittingOption,
+    ExtractQubitParametersTransitionOptions,
 )
 from laboneq_applications.analysis.plotting_helpers import (
     plot_raw_complex_data_1d,
@@ -80,7 +81,7 @@ class QubitSpectroscopyAnalysisWorkflowOptions:
 
 
 def _frequency_filters_validator(
-    inst: Any,  # noqa: ANN401
+    inst: Any,
     attr: attr.Attribute,
     value: dict[str, tuple[float | None]] | None,
 ) -> None:
@@ -91,7 +92,7 @@ def _frequency_filters_validator(
         raise TypeError("frequency_filters must be a dictionary.")
 
     for q_uid, freq_filter in value.items():
-        if freq_filter is not None and len(freq_filter) != 2:  # noqa: PLR2004
+        if freq_filter is not None and len(freq_filter) != 2:
             raise ValueError(
                 f"The frequency filter must have two entries, but that is not the "
                 f"case for qubit {q_uid}: {freq_filter}."
@@ -99,7 +100,7 @@ def _frequency_filters_validator(
 
 
 def _spectral_feature_validator(
-    inst: Any,  # noqa: ANN401
+    inst: Any,
     attr: attr.Attribute,
     value: Literal["peak", "dip"] | None,
 ) -> None:
@@ -163,10 +164,15 @@ class FitDataQubitSpecOptions:
 
 
 @workflow.task_options
-class PlotQubitSpectroscopyOptions(DoFittingOption, BasePlottingOptions):
+class PlotQubitSpectroscopyOptions(
+    ExtractQubitParametersTransitionOptions, BasePlottingOptions
+):
     """Options for the `plot_qubit_spectroscopy` task of the qubit spec. analysis.
 
     Attributes:
+        transition:
+            Transition to perform the experiment on.
+            Default: `"ge"`.
         do_fitting:
             Whether to perform the fit.
             Default: `True`.
@@ -404,7 +410,7 @@ def fit_data(
 def extract_qubit_parameters(
     qubits: QuantumElements,
     fit_results: dict[str, lmfit.model.ModelResult] | None,
-    options: DoFittingOption | None = None,
+    options: ExtractQubitParametersTransitionOptions | None = None,
 ) -> dict[str, dict[str, dict[str, int | float | unc.core.Variable | None]]]:
     """Extract the qubit parameters from the fit results.
 
@@ -415,7 +421,8 @@ def extract_qubit_parameters(
             processed_data_dict.
         fit_results: the fit-results dictionary returned by fit_data
         options:
-            The options for this task as an instance of [DoFittingOption][].
+            The options for this task as an instance of
+            [ExtractQubitParametersTransitionOptions][].
             See the docstring of this class for more details.
 
     Returns:
@@ -438,17 +445,19 @@ def extract_qubit_parameters(
             uid is not found in fit_results, the new_parameter_values entry for that
             qubit is left empty.
     """
-    opts = DoFittingOption() if options is None else options
+    opts = ExtractQubitParametersTransitionOptions() if options is None else options
     qubits = as_quantum_element_list(qubits)
     qubit_parameters = {
         "old_parameter_values": {q.uid: {} for q in qubits},
         "new_parameter_values": {q.uid: {} for q in qubits},
     }
 
+    param_name = f"resonance_frequency_{opts.transition}"
+
     for q in qubits:
         # Store the qubit frequency value
         qubit_parameters["old_parameter_values"][q.uid] = {
-            "resonance_frequency_ge": q.parameters.resonance_frequency_ge,
+            param_name: getattr(q.parameters, param_name),
         }
 
         if opts.do_fitting and q.uid in fit_results:
@@ -459,9 +468,7 @@ def extract_qubit_parameters(
                 fit_res.params["position"].stderr or np.nan,
             )
 
-            qubit_parameters["new_parameter_values"][q.uid] = {
-                "resonance_frequency_ge": qb_freq
-            }
+            qubit_parameters["new_parameter_values"][q.uid] = {param_name: qb_freq}
 
     return qubit_parameters
 
@@ -499,6 +506,8 @@ def plot_qubit_spectroscopy(
     qubits = as_quantum_element_list(qubits)
     figures = {}
 
+    param_name = f"resonance_frequency_{opts.transition}"
+
     for q in qubits:
         sweep_points = processed_data_dict[q.uid]["sweep_points"]
         magnitude = processed_data_dict[q.uid]["magnitude"]
@@ -530,9 +539,7 @@ def plot_qubit_spectroscopy(
             )
 
             if len(qubit_parameters["new_parameter_values"][q.uid]) > 0:
-                qb_freq = qubit_parameters["new_parameter_values"][q.uid][
-                    "resonance_frequency_ge"
-                ]
+                qb_freq = qubit_parameters["new_parameter_values"][q.uid][param_name]
 
                 # Point at the qubit frequency
                 ax.plot(
@@ -547,10 +554,11 @@ def plot_qubit_spectroscopy(
                 )
                 # Textbox
                 old_qb_freq = qubit_parameters["old_parameter_values"][q.uid][
-                    "resonance_frequency_ge"
+                    param_name
                 ]
+
                 textstr = (
-                    f"Qubit ge frequency: "
+                    f"Qubit {opts.transition} frequency: "
                     f"{qb_freq.nominal_value / 1e9:.4f} GHz $\\pm$ "
                     f"{qb_freq.std_dev / 1e6:.4f} MHz"
                 )

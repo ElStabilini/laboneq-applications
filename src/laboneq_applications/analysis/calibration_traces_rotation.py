@@ -231,7 +231,7 @@ def calculate_population_1d(
         data_raw_w_cal_tr = np.concatenate([raw_data, cal_traces])
         if do_pca:
             data_rot = principal_component_analysis(data_raw_w_cal_tr)
-        elif num_cal_traces == 2:  # noqa: PLR2004
+        elif num_cal_traces == 2:
             data_rot = rotate_data_to_cal_trace_results(
                 data_raw_w_cal_tr,
                 raw_data_cal_pt_0,
@@ -495,7 +495,7 @@ def calculate_population_2d(
         if do_pca:
             dr_cal_tr_flat = principal_component_analysis(data_raw_w_cal_tr.flatten())
             data_rot = np.reshape(dr_cal_tr_flat, data_raw_w_cal_tr.shape)
-        elif num_cal_traces == 2:  # noqa: PLR2004
+        elif num_cal_traces == 2:
             data_rot = np.empty(shape=data_raw_w_cal_tr.shape, dtype=float)
             for i in range(data_raw_w_cal_tr.shape[0]):
                 data_rot[i, :] = rotate_data_to_cal_trace_results(

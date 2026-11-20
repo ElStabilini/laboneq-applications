@@ -1,0 +1,1 @@
+::: laboneq_applications.contrib.experiments.two_qubit.para_cz_freq_vs_phase

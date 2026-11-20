@@ -390,7 +390,7 @@ def _extract_1d_trace(
     if data.ndim == 1:
         return data
 
-    if data.ndim == 2:  # noqa: PLR2004
+    if data.ndim == 2:
         # Case where photon number is the leading sweep axis.
         if (
             data.shape[0] == len(photon_numbers_memory)
@@ -543,7 +543,7 @@ def _estimate_frequency(
         Estimated frequency in 1/amplitude units.
     """
     n = len(data)
-    if n < 4:  # noqa: PLR2004
+    if n < 4:
         return 1.0 / (x[-1] - x[0]) if x[-1] != x[0] else 1.0
 
     dx = np.mean(np.diff(x))
@@ -597,7 +597,7 @@ def _fit_rabi(
     phase_guess = 0.0
 
     # Determine sign of amplitude from whether data starts
-    # high (P(g), amplitude > 0) or low (P(e), amplitude < 0)  # noqa: ERA001
+    # high (P(g), amplitude > 0) or low (P(e), amplitude < 0)
     if data[0] < offset_guess:
         amplitude_guess = -amplitude_guess
 

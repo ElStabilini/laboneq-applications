@@ -21,6 +21,7 @@ in parallel on all the qubits.
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -35,6 +36,9 @@ from laboneq.simple import (
 from laboneq.workflow.tasks import compile_experiment, run_experiment
 
 from laboneq_applications.analysis.amplitude_fine import analysis_workflow
+from laboneq_applications.analysis.options import (
+    ExtractQubitParametersTransitionOptions,
+)
 from laboneq_applications.conversion import (
     as_quantum_element_list,
     sweeps_per_quantum_element,
@@ -60,7 +64,7 @@ if TYPE_CHECKING:
 
 
 @workflow.workflow(name="amplitude_fine")
-def experiment_workflow(  # noqa: PLR0913
+def experiment_workflow(
     session: Session,
     qpu: QPU,
     qubits: list[str] | str,
@@ -185,7 +189,10 @@ def experiment_workflow(  # noqa: PLR0913
         qubit_parameters = analysis_results.output
         with workflow.if_(options.evaluate):
             eval_flags = evaluate_experiment(
-                analysis_results, temp_qubits, evaluation_parameters
+                analysis_results,
+                temp_qubits,
+                evaluation_parameters,
+                parameter_to_update,
             )
             with workflow.if_(options.update):
                 update_qpu(
@@ -306,6 +313,8 @@ def create_experiment(
         with dsl.sweep(
             name="amplitude_fine_sweep",
             parameter=[reps for _, reps in qubit_sweeps],
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ):
             if opts.active_reset:
                 qop.active_reset(
@@ -354,6 +363,8 @@ def evaluate_experiment(
     analysis_results: WorkflowResult,
     qubits: QuantumElements,
     evaluation_parameters: dict[str, Any] | None = None,
+    parameter_to_update: str | None = None,
+    options: ExtractQubitParametersTransitionOptions | None = None,
 ) -> dict[str, dict[str, bool]]:
     """Evaluates the amplitude fine analysis workflow result.
 
@@ -364,16 +375,32 @@ def evaluate_experiment(
             The qubits to run the experiments on.
         evaluation_parameters:
             The evaluation parameters.
+        parameter_to_update:
+            The qubit parameter that the analysis updated, without the transition
+            prefix, e.g. "drive_amplitude_pi". If `None`, there is no parameter to
+            evaluate and all qubits are marked as failed.
+        options:
+            The options for this task as an instance of
+            [ExtractQubitParametersTransitionOptions][].
 
     Returns:
         The evaluation flags.
     """
+    qubits = as_quantum_element_list(qubits)
+    if parameter_to_update is None:
+        workflow.log(
+            logging.WARNING,
+            "No `parameter_to_update` was given. Marking experiment as failed.",
+        )
+        return {q.uid: {"success": False, "update": False} for q in qubits}
+
+    opts = ExtractQubitParametersTransitionOptions() if options is None else options
     return evaluate_parameter_and_fit_r2_thresholds(
         analysis_results.output["old_parameter_values"],
         analysis_results.output["new_parameter_values"],
         analysis_results.tasks["fit_data"].output,
         qubits,
-        parameter="ge_drive_amplitude_pi",
+        parameter=f"{opts.transition}_{parameter_to_update}",
         default_parameter_threshold=0.001,
         default_fit_r2_threshold=0.01,
         evaluation_parameters=evaluation_parameters,
@@ -494,7 +521,10 @@ def experiment_workflow_x180(
         qubit_parameters = analysis_results.output
         with workflow.if_(options.evaluate):
             eval_flags = evaluate_experiment(
-                analysis_results, temp_qubits, evaluation_parameters
+                analysis_results,
+                temp_qubits,
+                evaluation_parameters,
+                parameter_to_update,
             )
             with workflow.if_(options.update):
                 update_qpu(
@@ -625,7 +655,10 @@ def experiment_workflow_x90(
         qubit_parameters = analysis_results.output
         with workflow.if_(options.evaluate):
             eval_flags = evaluate_experiment(
-                analysis_results, temp_qubits, evaluation_parameters
+                analysis_results,
+                temp_qubits,
+                evaluation_parameters,
+                parameter_to_update,
             )
             with workflow.if_(options.update):
                 update_qpu(

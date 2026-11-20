@@ -281,6 +281,8 @@ def create_experiment(
                 parameter=SweepParameter(
                     f"attenuation_{parametric_amplifier.uid}", cancel_attenuation
                 ),
+                chunk_count=opts.chunk_count,
+                auto_chunking=opts.auto_chunking,
             ) as attenuation:
                 with dsl.sweep(
                     name=f"phase_{parametric_amplifier.uid}",

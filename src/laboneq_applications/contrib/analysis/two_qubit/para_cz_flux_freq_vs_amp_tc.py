@@ -216,7 +216,7 @@ def fit_chevron_rows(
 
     def _cosine(
         a: float,
-        A: float,  # noqa: N803
+        A: float,
         osc_rate: float,
         phase: float,
         offset: float,

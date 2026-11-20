@@ -62,6 +62,13 @@ class BaseExperimentOptions:
         active_reset_states (str | tuple | None):
             The qubit states to actively reset.
             Default: "ge"
+        chunk_count (int):
+            The number of chunks to split the real-time sweep(s) into. If
+            `auto_chunking` is enabled, this is used as an initial guess.
+            Default: 1.
+        auto_chunking (bool):
+            Whether to enable auto-chunking.
+            Default: False.
     """
 
     count: int = option_field(default=1024, description="The number of repetitions.")
@@ -93,6 +100,12 @@ class BaseExperimentOptions:
     active_reset_states: str | tuple | None = option_field(
         "ge", description="The qubit states to actively reset."
     )
+    chunk_count: int = option_field(
+        1, description="The number of chunks to split the real-time sweep(s) into."
+    )
+    auto_chunking: bool = option_field(
+        False, description="Whether to enable auto-chunking."
+    )
 
 
 @task_options(base_class=BaseExperimentOptions)
@@ -101,8 +114,7 @@ class TuneupExperimentOptions:
 
     Attributes:
         transition:
-            Transition to perform the experiment on. May be any
-            transition supported by the quantum operations.
+            Transition to perform the experiment on.
             Default: `"ge"` (i.e. ground to first excited state).
         use_cal_traces:
             Whether to include calibration traces in the experiment.
@@ -110,13 +122,12 @@ class TuneupExperimentOptions:
         cal_states:
             The states to prepare in the calibration traces. Can be any
             string or tuple made from combining the characters 'g', 'e', 'f'.
-            Default: same as transition
+            Default: same as transition.
     """
 
     transition: Literal["ge", "ef"] = option_field(
         "ge",
-        description="Transition to perform the experiment on. May be any"
-        " transition supported by the quantum operations.",
+        description="Transition to perform the experiment on. May be `'ge'` or `'ef'`.",
     )
     use_cal_traces: bool = option_field(
         True, description="Whether to include calibration traces in the experiment."
@@ -200,10 +211,17 @@ class QubitSpectroscopyExperimentOptions:
         spectroscopy_reset_delay:
             How long to wait after an acquisition in seconds.
             Default: 1e-6.
+        transition:
+            Transition to perform the experiment on.
+            Default: `"ge"` (i.e. ground to first excited state).
     """
 
     spectroscopy_reset_delay: float = option_field(
         1e-6, description="How long to wait after an acquisition in seconds."
+    )
+    transition: Literal["ge", "ef"] = option_field(
+        "ge",
+        description="Transition to perform the experiment on. May be `'ge'` or `'ef'`.",
     )
 
 

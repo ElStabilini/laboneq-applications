@@ -3,6 +3,8 @@
 
 """Analysis for the two-qubit randomized benchmarking experiment.
 
+The experiment is defined in `laboneq_applications.experiments`.
+
 Data is acquired in SINGLE_SHOT + DISCRIMINATION mode, so each shot yields a
 binary 0/1 result per qubit.  The per-shot bit outcomes of both qubits in a
 pair are combined into a joint two-qubit state (``"00"``, ``"01"``, ``"10"``,
@@ -20,9 +22,6 @@ where d = 2^2 = 4 for two qubits.
 The analysis returns a dictionary of the form::
 
     {"q0_uid-q1_uid": {"epc_avg": float}}
-
-which is the format expected by
-``calibration_two_qubit_RB.evaluate_calibration``.
 """
 
 from __future__ import annotations
@@ -32,19 +31,9 @@ from typing import TYPE_CHECKING
 import matplotlib.pyplot as plt
 import numpy as np
 import uncertainties as unc
+from laboneq import workflow
 from laboneq.analysis import fitting as fit_mods
-from laboneq.dsl.quantum import QuantumElement
 from laboneq.simple import dsl
-from laboneq.workflow import (
-    comment,
-    if_,
-    option_field,
-    return_,
-    save_artifact,
-    task,
-    task_options,
-    workflow,
-)
 from uncertainties.umath import exp as uexp
 
 from laboneq_applications.analysis.fitting_helpers import fit_data_lmfit
@@ -65,16 +54,15 @@ if TYPE_CHECKING:
 
 # Number of qubit states for the two-qubit Hilbert space: d = 2^2 = 4
 _D_TWO_QUBIT = 4
-_NDIM_2D = 2
 _DISCRIMINATION_THRESHOLD = 0.5
 # Joint state labels in bit-string order: q0 bit is MSB
 _JOINT_STATES = ("00", "01", "10", "11")
 
 
-@workflow
+@workflow.workflow
 def analysis_workflow(
     result: RunExperimentResults,
-    qubit_pairs: list[list[QuantumElement]],
+    qubit_pairs: list[list[str]],
     length_cliffords: list[int],
     variations: int,
     options: TuneUpAnalysisWorkflowOptions | None = None,
@@ -92,11 +80,16 @@ def analysis_workflow(
     - [plot_population][]
       Optionally plot survival curves (one figure per pair).
 
+    !!! version-changed "Changed in version 27.1.0"
+        The analysis moved out of `contrib`. It takes the qubit pairs as UIDs
+        instead of quantum elements, averages single-shot data over the shots of
+        each sequence, and plots the Clifford fidelity.
+
     Arguments:
         result:
             The experiment results returned by the run_experiment task.
         qubit_pairs:
-            List of [q0, q1] pairs that were benchmarked.
+            List of [q0, q1] pairs that were benchmarked, passed by UID.
         length_cliffords:
             List of numbers of 2-qubit Clifford gates swept.
         variations:
@@ -114,38 +107,16 @@ def analysis_workflow(
     fit_results = fit_data(qubit_pairs, processed_data_dict)
     pair_epc = compute_pair_epc(qubit_pairs, fit_results)
 
-    with if_(options.do_plotting):
-        with if_(options.do_qubit_population_plotting):
+    with workflow.if_(options.do_plotting):
+        with workflow.if_(options.do_qubit_population_plotting):
             plot_population(qubit_pairs, processed_data_dict, fit_results)
 
-    return_(pair_epc)
+    workflow.return_(pair_epc)
 
 
-def _normalize_raw(raw: np.ndarray, n_circuits: int) -> np.ndarray:
-    """Return raw result data as a real-valued (n_circuits, n_shots) array.
-
-    Handles the three layouts that LabOne Q may return:
-
-    - 1D flat array of length ``n_circuits * n_shots``
-    - 2D array ``(n_circuits, n_shots)``
-    - 2D array ``(n_shots, n_circuits)`` (hardware SINGLE_SHOT layout)
-    """
-    raw = np.real(np.asarray(raw, dtype=complex))
-    if raw.ndim == 1:
-        n_shots = max(raw.size // n_circuits, 1)
-        raw = raw.reshape(n_circuits, n_shots)
-    elif (
-        raw.ndim == _NDIM_2D
-        and raw.shape[0] != n_circuits
-        and raw.shape[1] == n_circuits
-    ):
-        raw = raw.T  # (n_shots, n_circuits) → (n_circuits, n_shots)
-    return raw
-
-
-@task
+@workflow.task
 def calculate_qubit_population_tq_rb(
-    qubit_pairs: list,
+    qubit_pairs: list[list[str]],
     result: RunExperimentResults,
     length_cliffords: list,
     variations: int,
@@ -159,9 +130,10 @@ def calculate_qubit_population_tq_rb(
 
     Arguments:
         qubit_pairs:
-            List of [q0, q1] pairs.
+            List of [q0, q1] pairs, passed by UID.
         result:
-            The experiment results (discrimination 0/1 per shot per qubit).
+            The experiment results: discriminated states 0 or 1, with one row
+            per shot and one column per sequence.
         length_cliffords:
             List of Clifford sequence lengths.
         variations:
@@ -186,30 +158,23 @@ def calculate_qubit_population_tq_rb(
 
     # Sweep-point axis: [l0, l1, ..., l0, l1, ...] repeated `variations` times
     sweep_points = np.concatenate([length_cliffords for _ in range(variations)])
-    n_circuits = len(sweep_points)
 
     processed_data_dict = {}
-    for pair in qubit_pairs:
-        q0, q1 = pair[0], pair[1]
-        pair_key = f"{q0.uid}-{q1.uid}"
+    for q0, q1 in qubit_pairs:
+        pair_key = f"{q0}-{q1}"
 
-        raw0 = _normalize_raw(
-            result[dsl.handles.result_handle(q0.uid)].data, n_circuits
+        # One row per shot and one column per sequence. The threshold handles
+        # both int (0/1) and float data.
+        bits0, bits1 = (
+            np.atleast_2d(np.real(result[dsl.handles.result_handle(q)].data))
+            > _DISCRIMINATION_THRESHOLD
+            for q in (q0, q1)
         )
-        raw1 = _normalize_raw(
-            result[dsl.handles.result_handle(q1.uid)].data, n_circuits
-        )
-
-        # Binarise: threshold at 0.5 to handle both int (0/1) and float data
-        bits0 = (raw0 > _DISCRIMINATION_THRESHOLD).astype(int)  # (n_circuits, n_shots)
-        bits1 = (raw1 > _DISCRIMINATION_THRESHOLD).astype(int)
-
-        n_shots = bits0.shape[1]
         # Encode joint state as integer: q0 is MSB → 0="00", 1="01", 2="10", 3="11"
-        joint = bits0 * 2 + bits1  # (n_circuits, n_shots)
+        joint = 2 * bits0.astype(int) + bits1
 
         populations = {
-            state: (joint == idx).sum(axis=1) / n_shots
+            state: np.mean(joint == idx, axis=0)
             for idx, state in enumerate(_JOINT_STATES)
         }
 
@@ -221,9 +186,9 @@ def calculate_qubit_population_tq_rb(
     return processed_data_dict
 
 
-@task
+@workflow.task
 def fit_data(
-    qubit_pairs: list,
+    qubit_pairs: list[list[str]],
     processed_data_dict: dict[str, dict[str, ArrayLike]],
     options: FitDataOptions | None = None,
 ) -> dict[str, lmfit.model.ModelResult]:
@@ -231,7 +196,7 @@ def fit_data(
 
     Arguments:
         qubit_pairs:
-            List of [q0, q1] pairs.
+            List of [q0, q1] pairs, passed by UID.
         processed_data_dict:
             Per-pair joint state populations as returned by
             [calculate_qubit_population_tq_rb][].
@@ -247,9 +212,8 @@ def fit_data(
     if not opts.do_fitting:
         return fit_results
 
-    for pair in qubit_pairs:
-        q0, q1 = pair[0], pair[1]
-        pair_key = f"{q0.uid}-{q1.uid}"
+    for q0, q1 in qubit_pairs:
+        pair_key = f"{q0}-{q1}"
 
         if pair_key not in processed_data_dict:
             continue
@@ -277,14 +241,14 @@ def fit_data(
             )
             fit_results[pair_key] = fit_res
         except ValueError as err:
-            comment(f"Fit failed for {pair_key}: {err}.")
+            workflow.comment(f"Fit failed for {pair_key}: {err}.")
 
     return fit_results
 
 
-@task
+@workflow.task
 def compute_pair_epc(
-    qubit_pairs: list,
+    qubit_pairs: list[list[str]],
     fit_results: dict[str, lmfit.model.ModelResult],
 ) -> dict[str, dict[str, float]]:
     """Compute the EPC for each qubit pair from the P(00) fit.
@@ -298,7 +262,7 @@ def compute_pair_epc(
 
     Arguments:
         qubit_pairs:
-            List of [q0, q1] pairs.
+            List of [q0, q1] pairs, passed by UID.
         fit_results:
             Per-pair fit results as returned by [fit_data][].
 
@@ -308,9 +272,8 @@ def compute_pair_epc(
     epc_factor = (_D_TWO_QUBIT - 1) / _D_TWO_QUBIT  # 3/4 for 2 qubits
 
     pair_epc = {}
-    for pair in qubit_pairs:
-        q0, q1 = pair[0], pair[1]
-        pair_key = f"{q0.uid}-{q1.uid}"
+    for q0, q1 in qubit_pairs:
+        pair_key = f"{q0}-{q1}"
 
         if pair_key in fit_results:
             decay_rate = fit_results[pair_key].params["decay_rate"].value
@@ -323,7 +286,7 @@ def compute_pair_epc(
     return pair_epc
 
 
-@task_options(base_class=BasePlottingOptions)
+@workflow.task_options(base_class=BasePlottingOptions)
 class PlotPopulationTQRBOptions:
     """Options for the `plot_population` task of the two-qubit RB analysis.
 
@@ -333,12 +296,14 @@ class PlotPopulationTQRBOptions:
             Default: ``True``.
     """
 
-    do_fitting: bool = option_field(True, description="Whether to overlay the fit.")
+    do_fitting: bool = workflow.option_field(
+        True, description="Whether to overlay the fit."
+    )
 
 
-@task
+@workflow.task
 def plot_population(
-    qubit_pairs: list,
+    qubit_pairs: list[list[str]],
     processed_data_dict: dict[str, dict[str, ArrayLike]],
     fit_results: dict[str, lmfit.model.ModelResult] | None,
     options: PlotPopulationTQRBOptions | None = None,
@@ -350,7 +315,7 @@ def plot_population(
 
     Arguments:
         qubit_pairs:
-            List of [q0, q1] pairs.
+            List of [q0, q1] pairs, passed by UID.
         processed_data_dict:
             Per-pair joint state populations.
         fit_results:
@@ -365,9 +330,8 @@ def plot_population(
     opts = PlotPopulationTQRBOptions() if options is None else options
     figures = {}
 
-    for pair in qubit_pairs:
-        q0, q1 = pair[0], pair[1]
-        pair_key = f"{q0.uid}-{q1.uid}"
+    for q0, q1 in qubit_pairs:
+        pair_key = f"{q0}-{q1}"
 
         if pair_key not in processed_data_dict:
             continue
@@ -407,12 +371,13 @@ def plot_population(
                 fit_res.params["decay_rate"].value,
                 fit_res.params["decay_rate"].stderr or 0.0,
             )
-            fidelity_fit = uexp(-decay_rate_uf)
+            alpha = uexp(-decay_rate_uf)
             epc_factor = (_D_TWO_QUBIT - 1) / _D_TWO_QUBIT
-            epc_uf = epc_factor * (1.0 - fidelity_fit)
+            epc_uf = epc_factor * (1.0 - alpha)
+            fidelity_fit = 1.0 - epc_uf
 
             epc_text = (
-                f"fidelity = {fidelity_fit.nominal_value:.4f}"
+                f"Clifford fidelity = {fidelity_fit.nominal_value:.4f}"
                 f" ± {fidelity_fit.std_dev:.4f},"
                 f"  EPC = {epc_uf.nominal_value:.4f}"
                 f" ± {epc_uf.std_dev:.4f}"
@@ -436,7 +401,7 @@ def plot_population(
         )
 
         if opts.save_figures:
-            save_artifact(f"2Q-RB_{pair_key}", fig)
+            workflow.save_artifact(f"2Q-RB_{pair_key}", fig)
 
         if opts.close_figures:
             plt.close(fig)

@@ -454,7 +454,7 @@ def _validate_sweep(x: np.ndarray) -> None:
     Raises:
         ValueError: If the first, second and last points are not distinct.
     """
-    if len(x) < 2 or x[1] == x[0] or x[-1] == x[0]:  # noqa: PLR2004
+    if len(x) < 2 or x[1] == x[0] or x[-1] == x[0]:
         raise ValueError("The sweep needs at least two distinct points.")
 
 

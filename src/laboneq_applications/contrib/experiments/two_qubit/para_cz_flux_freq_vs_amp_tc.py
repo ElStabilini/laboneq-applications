@@ -32,7 +32,7 @@ from laboneq.workflow.tasks import (
     run_experiment,
 )
 
-from laboneq_applications.contrib.analysis.two_qubit.para_cz_flux_freq_vs_amp_tc import (  # noqa: E501
+from laboneq_applications.contrib.analysis.two_qubit.para_cz_flux_freq_vs_amp_tc import (
     analysis_workflow,
 )
 from laboneq_applications.core.validation import (
@@ -170,7 +170,7 @@ def create_experiment(
     Raises:
         ValueError:
             If qubits in different pairs share resources, or if the topology has
-            no ``"cz"`` edge of type [TunableCoupler][] between any of the pairs.
+            no ``"cz"`` edge of type ``TunableCoupler`` between any of the pairs.
     """
     # Define the custom options for the experiment
     opts = TuneupExperimentOptions() if options is None else options
@@ -221,6 +221,8 @@ def create_experiment(
         with dsl.sweep(
             name="pulse_frequency_sweep",
             parameter=frequency_sweep_pars,
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ):
             with dsl.sweep(
                 name="pulse_amplitude_sweep",

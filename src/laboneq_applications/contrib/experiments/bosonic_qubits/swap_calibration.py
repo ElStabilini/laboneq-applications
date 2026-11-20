@@ -50,8 +50,8 @@ from laboneq.workflow.tasks import (
     run_experiment,
 )
 
-from laboneq_applications.contrib.analysis.bosonic_qubits import (
-    swap_calibration as swap_calibration_analysis,
+from laboneq_applications.contrib.analysis.bosonic_qubits.swap_calibration import (
+    analysis_workflow,
 )
 from laboneq_applications.conversion import (
     as_quantum_element_list,
@@ -85,13 +85,9 @@ class SwapExperimentOptions:
         swap_pulse:
             Dictionary of pulse overrides for the SWAP pulse. If None,
             the qubit parameter ``swap_pulse`` is used.
-        chunk_count:
-            Number of chunks the real-time amplitude sweep is split
-            into. Default: 1 (0 = auto chunking).
     """
 
     swap_pulse: dict | None = None
-    chunk_count: int = 1  # 0 = auto chunking
 
 
 @workflow.workflow(name="swap_calibration")
@@ -226,7 +222,7 @@ def experiment_workflow(
     compiled = compile_experiment(session, exp)
     result = run_experiment(session, compiled)
     with workflow.if_(options.do_analysis):
-        analysis_results = swap_calibration_analysis.analysis_workflow(
+        analysis_results = analysis_workflow(
             result, temp_qubits, swap_durations, swap_amplitudes
         )
         qubit_parameters = analysis_results.output
@@ -401,11 +397,9 @@ def _sweep_kwargs_1d(
     sweep_kwargs = {
         "uid": uid,
         "parameter": SweepParameter(param_name, values),
+        "chunk_count": opts.chunk_count,
+        "auto_chunking": opts.auto_chunking,
     }
-    if opts.chunk_count > 0:
-        sweep_kwargs["chunk_count"] = opts.chunk_count
-    else:
-        sweep_kwargs["auto_chunking"] = True
     return sweep_kwargs
 
 

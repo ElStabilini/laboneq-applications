@@ -814,7 +814,7 @@ def _fit_phase_line(phi: np.ndarray, theta: np.ndarray) -> dict:
     Unwraps theta after sorting by phi so the slope (expected ~ +/-1)
     is not corrupted by branch jumps.
     """
-    if phi.size < 2:  # noqa: PLR2004
+    if phi.size < 2:
         return {"slope": float("nan"), "intercept": float("nan")}
 
     order = np.argsort(phi)

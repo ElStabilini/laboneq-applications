@@ -80,12 +80,12 @@ def analysis_workflow(
     - [extract_edges_from_qubit_pairs][]
     - [validate_flux_driven_edges][]
     - [extract_nodes_from_edges][]
-    - [calculate_qubit_population][]
+    - [calculate_qubit_population_2d][]
     - [fit_data][]
     - [extract_edge_parameters][]
     - [plot_fitted_frequencies][]
     - [plot_raw_complex_data_2d][]
-    - [plot_population2d][]
+    - [plot_population][]
 
     Arguments:
         result:
@@ -102,10 +102,11 @@ def analysis_workflow(
         options:
             The options for building the workflow, passed as an instance of
                 [TuneUpAnalysisWorkflowOptions][].
-            In addition to options from [WorkflowOptions][], the following
-            custom options are supported: `do_fitting`, `do_plotting`, and the options
-            of the [TuneupAnalysisOptions][] class. See the docstring of
-            [TuneUpAnalysisWorkflowOptions][] for more details.
+            In addition to options from
+            [WorkflowOptions][laboneq.workflow.WorkflowOptions], the following
+            custom options are supported: `do_fitting`, `do_plotting`, and the
+            options of the [TuneUpAnalysisWorkflowOptions][] class. See the
+            docstring of [TuneUpAnalysisWorkflowOptions][] for more details.
 
     Returns:
         WorkflowBuilder:
@@ -264,11 +265,8 @@ def plot_population(
         processed_data_dict:
             The processed data dictionary returned by `process_raw_data`.
         options:
-            The options for processing the raw data.
-            See [PlotPopulationOptions][], [TuneupExperimentOptions][] and
-            [BaseExperimentOptions][] for accepted options.
-            Overwrites the options from [PlotPopulationOptions][],
-            [TuneupExperimentOptions][] and [BaseExperimentOptions][].
+            The options class for this task as an instance of [PlotPopulationOptions][].
+            See the docstring of this class for accepted options.
 
     Returns:
         Dictionary with qubit UIDs as keys and the figures for each qubit as values.
@@ -341,7 +339,7 @@ def extract_edge_parameters(
         fit_results: The fit-results dictionary returned by `fit_data`.
         options:
             The options for extracting the qubit parameters.
-            See [ExtractEdgeParameterOptions][] for accepted options.
+            See [ExtractEdgeParametersOptions][] for accepted options.
 
     Returns:
         Dictionary with extracted tunable coupler parameters and the previous values

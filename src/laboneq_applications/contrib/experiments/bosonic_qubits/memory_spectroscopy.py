@@ -31,8 +31,8 @@ from laboneq.workflow.tasks import (
     run_experiment,
 )
 
-from laboneq_applications.contrib.analysis.bosonic_qubits import (
-    memory_spectroscopy as memory_spectroscopy_analysis,
+from laboneq_applications.contrib.analysis.bosonic_qubits.memory_spectroscopy import (
+    analysis_workflow,
 )
 from laboneq_applications.conversion import (
     as_quantum_element_list,
@@ -148,9 +148,7 @@ def experiment_workflow(
     compiled_exp = compile_experiment(session, exp)
     result = run_experiment(session, compiled_exp)
     with workflow.if_(options.do_analysis):
-        analysis_results = memory_spectroscopy_analysis.analysis_workflow(
-            result, temp_qubits, frequencies
-        )
+        analysis_results = analysis_workflow(result, temp_qubits, frequencies)
         qubit_parameters = analysis_results.output
         with workflow.if_(options.update):
             update_qpu(qpu, qubit_parameters["new_parameter_values"])
@@ -250,6 +248,8 @@ def create_experiment(
         with dsl.sweep(
             name="frequency_sweep",
             parameter=sweep_params,
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ):
             for q, frequency in zip(qubits, sweep_params, strict=False):
                 qop.set_frequency(q, frequency, target="memory")

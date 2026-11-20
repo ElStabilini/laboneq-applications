@@ -6,4 +6,7 @@ This sub-package describes predefined tasks that are available in the workflow s
 
 # Contents
 
+* [evaluation](evaluation.md)
+* [multi_qubit_logic](multi_qubit_logic.md)
 * [parameter_updating](parameter_updating.md)
+* [verify_qa_channels](verify_qa_channels.md)

@@ -473,7 +473,7 @@ def is_data_convex(x: ArrayLike, y: ArrayLike) -> bool:
     Returns:
         True if the data set is convex, else False.
     """
-    if len(x) < 2:  # noqa: PLR2004
+    if len(x) < 2:
         raise ValueError("The x array must have at least two entries.")
 
     if x[-1] - x[0] == 0:

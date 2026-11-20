@@ -14,7 +14,7 @@ The dispersive shift experiment has the following pulse sequence:
 This experiment only supports 1 qubit at the time, and involves only
 its coupled resonator.
 
-The Acquisition mode is restricted to SPECTROSCOPY mode on QCCS or INTEGRATION mode on
+The acquisition type is restricted to SPECTROSCOPY on QCCS or INTEGRATION on
 ZQCS, both utilizing Hardware modulation.
 Once LRT option becomes more generally available, this example can be improved to
 support a multiplexed version for multiple qubits.
@@ -286,6 +286,8 @@ def create_experiment(
         with dsl.sweep(
             name=f"frequency_sweep_{qubit.uid}",
             parameter=SweepParameter(f"frequency_{qubit.uid}", frequencies),
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ) as frequency:
             qop.set_frequency(qubit, frequency=frequency, readout=True)
             for state in states:

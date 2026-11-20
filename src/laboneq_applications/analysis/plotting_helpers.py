@@ -156,7 +156,7 @@ def _get_raw_data_collection(
 
 
 @workflow.task
-def plot_raw_complex_data_1d(  # noqa: C901
+def plot_raw_complex_data_1d(
     qubits: QuantumElements,
     result: RunExperimentResults | Results,
     sweep_points: QubitSweepPoints,
@@ -273,7 +273,7 @@ def _prepare_sweep_points_with_cal_traces_2d(
     result: RunExperimentResults,
     sweep_points_1d: ArrayLike,
     sweep_points_2d: ArrayLike,
-    plot_cal_traces: bool = True,  # noqa: FBT001, FBT002
+    plot_cal_traces: bool = True,
     cal_states: str = "ge",
 ) -> tuple[ArrayLike, ArrayLike]:
     """Checks whether to plot calibration traces and prepares the data to plot.
@@ -426,7 +426,7 @@ def plot_raw_complex_data_2d(
 
             # get raw data and validate it
             raw_data = acquired_results.data
-            if len(raw_data.shape) != 2:  # noqa: PLR2004
+            if len(raw_data.shape) != 2:
                 raise ValueError(f"The raw data for qubit {q.uid} is not a 2D array.")
             if raw_data.shape[0] != len(sp_2d) and raw_data.shape[1] != len(sp_1d):
                 raise ValueError(
@@ -568,7 +568,7 @@ def plot_signal_magnitude_and_phase_2d(
 
             raw_data = acquired_results.data
             sp_1d_to_plot = sp_1d
-            if len(raw_data.shape) != 2:  # noqa: PLR2004
+            if len(raw_data.shape) != 2:
                 raise ValueError(f"The raw data for {q.uid} is not a 2D array.")
             if raw_data.shape[0] != len(sp_2d) and raw_data.shape[1] != len(sp_1d):
                 raise ValueError(
@@ -618,7 +618,7 @@ def plot_signal_magnitude_and_phase_2d(
 
 
 @workflow.task
-def plot_data_2d(  # noqa: C901, PLR0912, PLR0913, PLR0917
+def plot_data_2d(
     x_values: ArrayLike,
     y_values: ArrayLike,
     z_values: np.ndarray,
@@ -631,8 +631,8 @@ def plot_data_2d(  # noqa: C901, PLR0912, PLR0913, PLR0917
     fit_y_values: ArrayLike | None = None,
     plot_title: str = "",
     figure_name: str = "2D_Data",
-    save_figures: bool = False,  # noqa: FBT001, FBT002
-    close_figures: bool = True,  # noqa: FBT001, FBT002
+    save_figures: bool = False,
+    close_figures: bool = True,
     figure: mpl.figure.Figure = None,
     axis: mpl.axes.Axes = None,
 ) -> tuple[mpl.figure.Figure, mpl.axes.Axes]:
@@ -703,7 +703,7 @@ def plot_data_2d(  # noqa: C901, PLR0912, PLR0913, PLR0917
         raise ValueError("y_values must be a 1D array.")
     if not isinstance(z_values, np.ndarray):
         raise TypeError("z_values must be a numpy array.")
-    if len(z_values.shape) != 2:  # noqa: PLR2004
+    if len(z_values.shape) != 2:
         raise ValueError("z_values must be a 2D array.")
     if z_values.shape[0] != len(y_values) or z_values.shape[1] != len(x_values):
         raise ValueError(

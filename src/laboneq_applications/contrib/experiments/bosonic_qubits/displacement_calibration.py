@@ -33,8 +33,8 @@ from laboneq.workflow.tasks import (
     run_experiment,
 )
 
-from laboneq_applications.contrib.analysis.bosonic_qubits import (
-    displacement_calibration as displacement_calibration_analysis,
+from laboneq_applications.contrib.analysis.bosonic_qubits.displacement_calibration import (
+    analysis_workflow,
 )
 from laboneq_applications.conversion import (
     as_quantum_element_list,
@@ -162,7 +162,7 @@ def experiment_workflow(
     compiled_exp = compile_experiment(session, exp)
     result = run_experiment(session, compiled_exp)
     with workflow.if_(options.do_analysis):
-        analysis_results = displacement_calibration_analysis.analysis_workflow(
+        analysis_results = analysis_workflow(
             result, temp_qubits, amplitudes, frequencies
         )
         qubit_parameters = analysis_results.output
@@ -273,6 +273,8 @@ def create_experiment(
         with dsl.sweep(
             name="amplitude_sweep",
             parameter=amplitude_params,
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ):
             # Inner: all qubit frequencies swept in lockstep.
             with dsl.sweep(

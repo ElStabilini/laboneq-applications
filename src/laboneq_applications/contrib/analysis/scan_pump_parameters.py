@@ -293,7 +293,7 @@ def extract_parametric_amplifier_parameters(
 
 
 @workflow.task
-def plot_2d(  # noqa: PLR0915
+def plot_2d(
     parametric_amplifier: TWPA | Sequence[TWPA],
     fit_results: dict,
     parametric_amplifier_parameters: TWPA,

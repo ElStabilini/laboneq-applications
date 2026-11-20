@@ -5,28 +5,25 @@
 
 This module provides a demo quantum platform consisting of tunable transmon
 qubits connected in a chain by tunable couplers, including the QPU topology
-edges required by the coupler-mediated two-qubit gates and experiments
-(see the `cz`, `iswap` and `discharge_coupler` quantum operations of
-`TunableCouplerOperations`, and the chevron, jazz and phase-correction
-experiment workflows in `laboneq_applications.contrib.experiments.two_qubit`).
+edges required by the coupler-mediated two-qubit gates (see the `cz`, `iswap`
+and `discharge_coupler` quantum operations of `TunableCouplerOperations`).
 """
 
 from __future__ import annotations
 
-from laboneq.contrib.example_helpers.generate_device_setup import (
-    generate_device_setup,
-)
 from laboneq.dsl.device.connection import create_connection
 from laboneq.dsl.quantum import QPU, QuantumPlatform
 
-from laboneq_applications.qpu_types.tunable_coupler import (
-    CzParameters,
-    TunableCoupler,
-    TunableCouplerOperations,
-)
 from laboneq_applications.qpu_types.tunable_transmon import (
     TunableTransmonQubit,
 )
+from laboneq_applications.qpu_types.tunable_transmon.demo_qpus import (
+    tunable_transmon_setup,
+)
+
+from .coupler_types import TunableCoupler
+from .gate_parameters import CzParameters
+from .operations import TunableCouplerOperations
 
 # demo qubit parameters for up to four qubits
 _DRIVE_LO_FREQUENCIES = [6.4e9, 6.4e9, 6.0e9, 6.0e9]
@@ -41,10 +38,13 @@ _MAX_QUBITS = 4
 def demo_platform_coupled_transmons(n_qubits: int = 2) -> QuantumPlatform:
     """Return a demo QPU with transmons connected in a chain by couplers.
 
-    The returned setup consists of:
+    The returned setup is the one of the tunable-transmon
+    [demo_platform][laboneq_applications.qpu_types.tunable_transmon.demo_platform],
+    with flux lines for the couplers:
 
     - 1 PQSC
-    - 1 SHFQC+/QC6CH (for the qubit drive and measurement lines)
+    - 1 SHFQC (for the qubit drive lines)
+    - 1 SHFQA (for the qubit measure and acquire lines)
     - 1 HDAWG8 (for the qubit and coupler flux lines)
 
     The qubits are connected in a chain by tunable couplers, i.e. coupler
@@ -73,27 +73,7 @@ def demo_platform_coupled_transmons(n_qubits: int = 2) -> QuantumPlatform:
         )
         raise ValueError(error_message)
 
-    setup = generate_device_setup(
-        number_qubits=n_qubits,
-        pqsc=[{"serial": "DEV10001"}],
-        shfqc=[
-            {
-                "serial": "DEV12001",
-                "number_of_channels": 6,
-                "readout_multiplex": 6,
-                "options": "SHFQC/PLUS/QC6CH/RTR",
-            }
-        ],
-        hdawg=[
-            {
-                "serial": "DEV8800",
-                "number_of_channels": 8,
-                "options": "HDAWG8/CNT/ME/PC",
-            }
-        ],
-        include_flux_lines=True,
-        server_host="localhost",
-    )
+    setup = tunable_transmon_setup(n_qubits)
 
     qubits = TunableTransmonQubit.from_device_setup(setup)
 
@@ -111,17 +91,12 @@ def demo_platform_coupled_transmons(n_qubits: int = 2) -> QuantumPlatform:
     # couple the qubits in a chain
     couplings = {f"c_q{i}q{i + 1}": (f"q{i}", f"q{i + 1}") for i in range(n_qubits - 1)}
 
-    # add flux lines for the tunable couplers
+    # The qubit flux lines take the first channels of the HDAWG.
     for n, key in enumerate(couplings):
-        # the first channels are already occupied by the qubit flux lines
-        channel_id = n_qubits + n
-        if key not in setup.logical_signal_groups:
-            setup.add_connections(
-                "hdawg_0",
-                create_connection(
-                    to_signal=f"{key}/flux", ports=f"SIGOUTS/{channel_id}"
-                ),
-            )
+        setup.add_connections(
+            "device_hdawg_0",
+            create_connection(to_signal=f"{key}/flux", ports=f"SIGOUTS/{n_qubits + n}"),
+        )
 
     couplers = TunableCoupler.from_device_setup(setup, qubit_uids=couplings.keys())
 

@@ -202,6 +202,8 @@ def create_experiment(
             parameter=SweepParameter(
                 f"frequencies_{parametric_amplifier.uid}", frequencies
             ),
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ) as frequency:
             qop.set_readout_frequency(parametric_amplifier, frequency)
             qop.twpa_acquire(

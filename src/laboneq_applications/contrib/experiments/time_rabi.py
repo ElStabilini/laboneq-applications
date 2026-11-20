@@ -26,6 +26,9 @@ from laboneq.workflow.tasks import (
     run_experiment,
 )
 
+from laboneq_applications.analysis.options import (
+    ExtractQubitParametersTransitionOptions,
+)
 from laboneq_applications.contrib.analysis.time_rabi import analysis_workflow
 from laboneq_applications.conversion import sweeps_per_quantum_element
 from laboneq_applications.experiments.options import (
@@ -239,6 +242,8 @@ def create_experiment(
             with dsl.sweep(
                 name=f"amps_{q.uid}",
                 parameter=SweepParameter(f"length_{q.uid}", q_lengths),
+                chunk_count=opts.chunk_count,
+                auto_chunking=opts.auto_chunking,
             ) as length:
                 qop.prepare_state(q, opts.transition[0])
                 qop.x180(q, length=length, transition=opts.transition)
@@ -262,6 +267,7 @@ def evaluate_experiment(
     analysis_results: WorkflowResult,
     qubits: QuantumElements,
     evaluation_parameters: dict[str, Any] | None = None,
+    options: ExtractQubitParametersTransitionOptions | None = None,
 ) -> dict[str, dict[str, bool]]:
     """Evaluates the time Rabi analysis workflow result.
 
@@ -272,16 +278,20 @@ def evaluate_experiment(
             The qubits to run the experiments on.
         evaluation_parameters:
             The evaluation parameters.
+        options:
+            The options for this task as an instance of
+            [ExtractQubitParametersTransitionOptions][].
 
     Returns:
         The evaluation flags.
     """
+    opts = ExtractQubitParametersTransitionOptions() if options is None else options
     return evaluate_parameter_and_fit_r2_thresholds(
         analysis_results.output["old_parameter_values"],
         analysis_results.output["new_parameter_values"],
         analysis_results.tasks["fit_data"].output,
         qubits,
-        parameter="ge_drive_length",
+        parameter=f"{opts.transition}_drive_length",
         default_parameter_threshold=200e-9,
         default_fit_r2_threshold=0.999,
         evaluation_parameters=evaluation_parameters,

@@ -169,9 +169,11 @@ def create_experiment(
             Otherwise, it must be a list of lists of numbers or arrays.
         options:
             The options for building the experiment.
-            See [QubitSpectroscopyExperimentOptions][] and [BaseExperimentOptions][] for
-            accepted options.
-            Overwrites the options from [BaseExperimentOptions][].
+            See [QubitSpectroscopyExperimentOptions][] and
+            [BaseExperimentOptions][laboneq_applications.experiments.options.BaseExperimentOptions]
+            for accepted options.
+            Overwrites the options from
+            [BaseExperimentOptions][laboneq_applications.experiments.options.BaseExperimentOptions].
 
     Returns:
         experiment:
@@ -229,6 +231,8 @@ def create_experiment(
             with dsl.sweep(
                 name=f"amps_{q.uid}",
                 parameter=SweepParameter(f"amplitude_{q.uid}", q_amplitudes),
+                chunk_count=opts.chunk_count,
+                auto_chunking=opts.auto_chunking,
             ) as amplitude:
                 with dsl.sweep(
                     name=f"freqs_{q.uid}",

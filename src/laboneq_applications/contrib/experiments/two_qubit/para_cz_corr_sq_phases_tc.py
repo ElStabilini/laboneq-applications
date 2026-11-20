@@ -186,7 +186,12 @@ def create_experiment(
         repetition_time=opts.repetition_time,
         reset_oscillator_phase=opts.reset_oscillator_phase,
     ):
-        with dsl.sweep(name="phase_sweep", parameter=phase_sweep_pars):
+        with dsl.sweep(
+            name="phase_sweep",
+            parameter=phase_sweep_pars,
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
+        ):
             if opts.active_reset:
                 qop.active_reset(
                     qubits,

@@ -293,6 +293,8 @@ def create_experiment(
         with dsl.sweep(
             name="drag_q_scaling_sweep",
             parameter=qscaling_sweep_pars,
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ):
             for i, op_id in enumerate(ops_ids):
                 if opts.active_reset:

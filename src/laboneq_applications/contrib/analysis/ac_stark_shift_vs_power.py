@@ -241,7 +241,7 @@ def fit_data(
         amps, qubit_frequency_at_amp = _successful_qubit_frequencies(
             processed_data_dict[q.uid]["sweep_points_amp"], fit_at_amp
         )
-        if len(amps) < 2:  # noqa: PLR2004
+        if len(amps) < 2:
             workflow.log(
                 logging.ERROR,
                 "Linear fit skipped for %s: fewer than two successful qubit "

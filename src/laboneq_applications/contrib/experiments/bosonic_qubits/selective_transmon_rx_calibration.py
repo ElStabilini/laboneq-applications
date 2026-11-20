@@ -57,8 +57,8 @@ from laboneq.workflow.tasks import (
     run_experiment,
 )
 
-from laboneq_applications.contrib.analysis.bosonic_qubits import (
-    selective_transmon_rx_calibration as selective_transmon_rx_calibration_analysis,
+from laboneq_applications.contrib.analysis.bosonic_qubits.selective_transmon_rx_calibration import (
+    analysis_workflow,
 )
 from laboneq_applications.conversion import (
     as_quantum_element_list,
@@ -211,7 +211,7 @@ def experiment_workflow(
     compiled_exp = compile_experiment(session, exp)
     result = run_experiment(session, compiled_exp)
     with workflow.if_(options.do_analysis):
-        analysis_results = selective_transmon_rx_calibration_analysis.analysis_workflow(
+        analysis_results = analysis_workflow(
             result, temp_qubits, amplitudes_transmon, photon_numbers_memory
         )
         qubit_parameters = analysis_results.output
@@ -290,6 +290,8 @@ def create_experiment(
         with dsl.sweep(
             name="photon_number_sweep",
             parameter=photon_number_params,
+            chunk_count=opts.chunk_count,
+            auto_chunking=opts.auto_chunking,
         ):
             with dsl.sweep(
                 name="amplitude_sweep",

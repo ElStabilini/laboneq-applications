@@ -108,7 +108,7 @@ def _frequency_filter_validator(
     if value is None:
         return
 
-    if not len(value) == 2:  # noqa: PLR2004
+    if not len(value) == 2:
         raise ValueError("frequency_filter must have two entries.")
 
 

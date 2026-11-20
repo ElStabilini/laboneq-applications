@@ -25,6 +25,9 @@ from laboneq.workflow.tasks import (
     run_experiment,
 )
 
+from laboneq_applications.analysis.options import (
+    ExtractQubitParametersTransitionOptions,
+)
 from laboneq_applications.analysis.qubit_spectroscopy import analysis_workflow
 from laboneq_applications.conversion import sweeps_per_quantum_element
 from laboneq_applications.experiments.options import (
@@ -116,6 +119,7 @@ def experiment_workflow(
         ```python
         options = experiment_workflow.options()
         options.count(10)
+        options.transition("ef")
         # QPU from a two-qubit device setup
         qpu = QPU(
             quantum_elements=TunableTransmonQubit.from_device_setup(setup),
@@ -212,6 +216,7 @@ def create_experiment(
         ```python
         options = QubitSpectroscopyExperimentOptions()
         options.count = 10
+        options.transition = "ef"
         # QPU from a two-qubit device setup
         qpu = QPU(
             quantum_elements=TunableTransmonQubit.from_device_setup(setup),
@@ -246,9 +251,12 @@ def create_experiment(
             with dsl.sweep(
                 name=f"freqs_{q.uid}",
                 parameter=SweepParameter(f"frequency_{q.uid}", q_frequencies),
+                chunk_count=opts.chunk_count,
+                auto_chunking=opts.auto_chunking,
             ) as frequency:
-                qop.set_frequency(q, frequency)
-                qop.qubit_spectroscopy_drive(q)
+                qop.prepare_state.omit_section(q, state=opts.transition[0])
+                qop.set_frequency(q, frequency, transition=opts.transition)
+                qop.qubit_spectroscopy_drive(q, transition=opts.transition)
                 sec = qop.measure(q, dsl.handles.result_handle(q.uid))
                 # we fix the length of the measure section to the longest section among
                 # the qubits to allow the qubits to have different readout and/or
@@ -262,6 +270,7 @@ def evaluate_experiment(
     analysis_results: WorkflowResult,
     qubits: QuantumElements,
     evaluation_parameters: dict[str, Any] | None = None,
+    options: ExtractQubitParametersTransitionOptions | None = None,
 ) -> dict[str, dict[str, bool]]:
     """Evaluates the qubit spectroscopy analysis workflow result.
 
@@ -272,16 +281,21 @@ def evaluate_experiment(
             The qubits to run the experiments on.
         evaluation_parameters:
             The evaluation parameters.
+        options:
+            The options for this task as an instance of
+            [ExtractQubitParametersTransitionOptions][]. The `transition` option
+            selects which resonance frequency is evaluated.
 
     Returns:
         The evaluation flags.
     """
+    opts = ExtractQubitParametersTransitionOptions() if options is None else options
     return evaluate_parameter_and_fit_r2_thresholds(
         analysis_results.output["old_parameter_values"],
         analysis_results.output["new_parameter_values"],
         analysis_results.tasks["fit_data"].output,
         qubits,
-        parameter="resonance_frequency_ge",
+        parameter=f"resonance_frequency_{opts.transition}",
         default_parameter_threshold=2e8,
         default_fit_r2_threshold=0.99,
         evaluation_parameters=evaluation_parameters,

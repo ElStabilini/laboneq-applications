@@ -9,8 +9,6 @@ import uncertainties as unc
 from laboneq.serializers.base import VersionedClassSerializer
 from laboneq.serializers.serializer_registry import serializer
 
-# ruff: noqa: ARG003
-
 
 @serializer(types=[unc.core.Variable], public=True)
 class UncertaintiesSerializer(VersionedClassSerializer[unc.core.Variable]):
