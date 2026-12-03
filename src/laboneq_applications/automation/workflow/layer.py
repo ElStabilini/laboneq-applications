@@ -20,6 +20,8 @@ from laboneq_applications.automation.workflow.utils import (
 )
 
 if TYPE_CHECKING:
+    from laboneq.dsl.quantum import TopologyEdgeKey
+
     from laboneq_applications.automation.workflow.automation import (
         WorkflowAutomation,
     )
@@ -163,13 +165,13 @@ class WorkflowLayer(AutomationLayer):
     @property
     def temporary_parameters(
         self,
-    ) -> dict[str | tuple[str, str, str], dict | QuantumParameters]:
+    ) -> dict[str | TopologyEdgeKey, dict | QuantumParameters]:
         """The temporary parameters, respecting any override."""
         return self.target_parameters.get("temporary_parameters", {})
 
     @temporary_parameters.setter
     def temporary_parameters(
-        self, value: dict[str | tuple[str, str, str], dict | QuantumParameters]
+        self, value: dict[str | TopologyEdgeKey, dict | QuantumParameters]
     ) -> None:
         """The temporary parameters setter."""
         self.parameters["temporary_parameters"] = value

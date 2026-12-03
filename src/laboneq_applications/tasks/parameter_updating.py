@@ -15,6 +15,7 @@ from laboneq.dsl.quantum import QPU, QuantumParameters
 
 if TYPE_CHECKING:
     import uncertainties as unc
+    from laboneq.dsl.quantum import TopologyEdgeKey
 
     from laboneq_applications.typing import QuantumElements
 
@@ -60,8 +61,7 @@ def _handle_deprecated_qubit_argument(
 
 
 def _valid_temporary_parameters(
-    temporary_parameters: dict[str | tuple[str, str, str], dict | QuantumParameters]
-    | None,
+    temporary_parameters: dict[str | TopologyEdgeKey, dict | QuantumParameters] | None,
 ) -> bool:
     """Returns True if temporary parameters are of the correct type, False otherwise."""
     if temporary_parameters is None:
@@ -86,7 +86,7 @@ def _valid_temporary_parameters(
 def update_qpu(
     qpu: QPU,
     parameters: dict[
-        str | tuple[str, str, str],
+        str | TopologyEdgeKey,
         dict[str, dict[str, int | float | unc.core.Variable | None]],
     ],
     eval_flags: dict[str, dict[str, bool]] | None = None,
@@ -112,8 +112,8 @@ def update_qpu(
 
     !!! note
         The key for a quantum element is the quantum element UID. The key for a
-        topology edge is the tuple `(tag, source node UID, target node UID)`, as
-        returned by the `qpu.topology.edge_keys()` method.
+        topology edge is the [TopologyEdgeKey][laboneq.dsl.quantum.TopologyEdgeKey],
+        as returned by the `qpu.topology.edge_keys()` method.
     """
     parameters_numeric = {}
     for key, params_dict in parameters.items():
@@ -147,9 +147,11 @@ def update_qpu_edges(
 
     Behaves like the `update_qpu` task, but takes the edge keys as strings
     of the form ``"tag:source_node_uid:target_node_uid"`` instead of the
-    tuples accepted by `qpu.update`. This allows analysis tasks to return the edge
-    parameters in a form that is serializable by the logbook stores (which
-    only support dictionaries with string keys).
+    tuples accepted by `qpu.update`.
+
+    !!! version-changed "Deprecated in version 27.1.0"
+        Use `update_qpu` with edge keys of type `TopologyEdgeKey`, which the
+        logbook stores can save, instead.
 
     Args:
         qpu: The qpu containing the topology edges to be updated.
@@ -159,6 +161,13 @@ def update_qpu_edges(
             {"tag:source_node_uid:target_node_uid": {param_name: param_value}}
             ```
     """
+    warnings.warn(
+        "The `update_qpu_edges` task is deprecated in v27.1.0 and will no longer"
+        " be supported in v27.4.0. Please use `update_qpu` with `TopologyEdgeKey`"
+        " keys instead.",
+        FutureWarning,
+        stacklevel=2,
+    )
     parameters_tuple_keys = {}
     for key, params_dict in parameters.items():
         tag, source_uid, target_uid = key.split(":")
@@ -169,7 +178,7 @@ def update_qpu_edges(
 @workflow.task
 def temporary_qpu(
     qpu: QPU,
-    temporary_parameters: dict[str | tuple[str, str, str], dict | QuantumParameters]
+    temporary_parameters: dict[str | TopologyEdgeKey, dict | QuantumParameters]
     | None = None,
 ) -> QPU:
     """Modify the QPU temporarily with the given parameters.
@@ -186,8 +195,8 @@ def temporary_qpu(
             ```python
             {key: QuantumParameters}
             ```
-            where `key` may be either a quantum element UID string or edge key tuple of
-            the form `(tag, source node UID, target node UID)`.
+            where `key` is either a quantum element UID or the
+            [TopologyEdgeKey][laboneq.dsl.quantum.TopologyEdgeKey].
 
     !!! note
         The quantum element attached to a topology edge cannot be temporarily modified.
@@ -203,7 +212,7 @@ def temporary_qpu(
         raise TypeError(
             f"The temporary parameters have invalid type: {type(temporary_parameters)}."
             f" Expected type:"
-            f" dict[str | tuple[str, str, str], dict | QuantumParameters] | None."
+            f" dict[str | TopologyEdgeKey, dict | QuantumParameters] | None."
         )
 
     if temporary_parameters:

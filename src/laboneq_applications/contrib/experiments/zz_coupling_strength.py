@@ -33,7 +33,6 @@ from laboneq.workflow.tasks import (
     compile_experiment,
     run_experiment,
 )
-from laboneq.workflow.typing import QuantumElements
 
 from laboneq_applications.contrib.analysis.zz_coupling_strength import analysis_workflow
 from laboneq_applications.core.validation import (
@@ -331,7 +330,7 @@ def create_experiment(
 @workflow.task(save=False)
 def evaluate_experiment(
     analysis_results: WorkflowResult,
-    qubit_pairs: list[QuantumElements],
+    qubit_pairs: list[list[str]],
     evaluation_parameters: dict[str, Any] | None = None,
 ) -> dict[str, dict[str, bool]]:
     """Evaluates the ZZ coupling strength analysis workflow result.
@@ -340,7 +339,7 @@ def evaluate_experiment(
         analysis_results:
             The analysis workflow results.
         qubit_pairs:
-            The qubits pairs to run the experiments on.
+            The qubit-UID pairs to run the experiments on.
         evaluation_parameters:
             The evaluation parameters.
 
@@ -353,4 +352,7 @@ def evaluate_experiment(
         "`zz_coupling_strength` has not been implemented by the user. Marking "
         "experiment as passed.",
     )
-    return {tuple(pair): {"success": True, "update": False} for pair in qubit_pairs}
+    return {
+        coupler_uid: {"success": True, "update": False}
+        for coupler_uid in analysis_results.output["new_parameter_values"]
+    }

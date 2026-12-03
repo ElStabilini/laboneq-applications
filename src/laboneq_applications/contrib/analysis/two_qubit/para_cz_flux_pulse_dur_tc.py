@@ -117,7 +117,7 @@ def analysis_workflow(
     workflow.return_(qubit_parameters)
 
 
-@workflow.task
+@workflow.task(save=False)
 def extract_edge_parameters(
     edges: list[TopologyEdge],
     fit_results: dict[str, dict | None],
@@ -132,30 +132,22 @@ def extract_edge_parameters(
 
     Returns:
         Dictionary with ``new_parameter_values`` and ``old_parameter_values``, each
-            keyed by ``("cz", source_uid, target_uid)`` and containing the dotted
+            keyed by the edge's ``TopologyEdgeKey`` and containing the dotted
             parameter path ``"coupler_pulse.length"`` compatible with ``qpu.update()``.
     """
     edge_parameters = {
-        "old_parameter_values": {
-            ("cz", e.source_node.uid, e.target_node.uid): {} for e in edges
-        },
-        "new_parameter_values": {
-            ("cz", e.source_node.uid, e.target_node.uid): {} for e in edges
-        },
+        "old_parameter_values": {e.key: {} for e in edges},
+        "new_parameter_values": {e.key: {} for e in edges},
     }
 
     for e in edges:
-        edge_parameters["old_parameter_values"][
-            ("cz", e.source_node.uid, e.target_node.uid)
-        ] = {
+        edge_parameters["old_parameter_values"][e.key] = {
             "coupler_pulse.length": e.parameters.coupler_pulse["length"],
         }
 
         par = fit_results.get(e.target_node.uid)
         if par is not None:
-            edge_parameters["new_parameter_values"][
-                ("cz", e.source_node.uid, e.target_node.uid)
-            ] = {
+            edge_parameters["new_parameter_values"][e.key] = {
                 "coupler_pulse.length": par["opt_length"],
             }
 

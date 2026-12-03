@@ -21,6 +21,7 @@ import uncertainties as unc
 from laboneq.workflow import (
     comment,
     if_,
+    return_,
     save_artifact,
     task,
     workflow,
@@ -114,6 +115,7 @@ def analysis_workflow(
             )
         with if_(options.do_qubit_population_plotting):
             plot_population(qubits, processed_data_dict, fit_results, qubit_parameters)
+    return_(qubit_parameters)
 
 
 @task

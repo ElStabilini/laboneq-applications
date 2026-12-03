@@ -238,7 +238,7 @@ def fit_phase_oscillations(
     return fit_results
 
 
-@workflow.task
+@workflow.task(save=False)
 def extract_edge_parameters(
     edges: list[TopologyEdge],
     fit_results: dict[str, dict],
@@ -253,24 +253,18 @@ def extract_edge_parameters(
 
     Returns:
         Dictionary with ``new_parameter_values`` and ``old_parameter_values``,
-            each keyed by ``("cz", source_uid, target_uid)`` and containing the
+            each keyed by the edge's ``TopologyEdgeKey`` and containing the
             parameter paths ``"target_angle"`` (phase correction for the target qubit)
             and ``"control_angle"`` (phase correction for the source qubit), compatible
             with ``qpu.update()``.
     """
     edge_parameters = {
-        "old_parameter_values": {
-            ("cz", e.source_node.uid, e.target_node.uid): {} for e in edges
-        },
-        "new_parameter_values": {
-            ("cz", e.source_node.uid, e.target_node.uid): {} for e in edges
-        },
+        "old_parameter_values": {e.key: {} for e in edges},
+        "new_parameter_values": {e.key: {} for e in edges},
     }
 
     for e in edges:
-        edge_parameters["old_parameter_values"][
-            ("cz", e.source_node.uid, e.target_node.uid)
-        ] = {
+        edge_parameters["old_parameter_values"][e.key] = {
             "target_angle": e.parameters.target_angle,
             "control_angle": e.parameters.control_angle,
         }
@@ -282,9 +276,7 @@ def extract_edge_parameters(
         phi_source = par_source["phase_offset"] if par_source is not None else np.nan
 
         if not np.isnan(phi_target) or not np.isnan(phi_source):
-            edge_parameters["new_parameter_values"][
-                ("cz", e.source_node.uid, e.target_node.uid)
-            ] = {
+            edge_parameters["new_parameter_values"][e.key] = {
                 "target_angle": phi_target,
                 "control_angle": phi_source,
             }

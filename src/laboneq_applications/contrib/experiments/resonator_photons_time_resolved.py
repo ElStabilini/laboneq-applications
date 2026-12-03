@@ -296,11 +296,12 @@ def create_experiment(
                         alignment=SectionAlignment.LEFT,
                         length=max_inspect_section_length,
                     ):
-                        # omit_reserves is required to play the spectroscopy
-                        # pulse during the first readout.
-                        sec = qop.measure.omit_reserves(q, f"inspect_{q.uid}")
-                        qop.delay.omit_reserves(q, time)
-                        qop.qubit_spectroscopy_drive.omit_reserves(q)
+                        # reserve_only_used_lines is required to play the
+                        # spectroscopy pulse during the first readout.
+                        with qop.reserve_only_used_lines():
+                            sec = qop.measure(q, f"inspect_{q.uid}")
+                            qop.delay(q, time)
+                            qop.qubit_spectroscopy_drive(q)
                     with dsl.section(name="delay", alignment=SectionAlignment.LEFT):
                         qop.delay(q, opts.delay_between_measurements)
                     with dsl.section(name="measure", alignment=SectionAlignment.LEFT):

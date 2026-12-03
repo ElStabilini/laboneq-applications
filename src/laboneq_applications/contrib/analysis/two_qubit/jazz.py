@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import uncertainties as unc
 from laboneq import workflow
-from laboneq.dsl.quantum import QPU
+from laboneq.dsl.quantum import QPU, TopologyEdgeKey
 from laboneq.dsl.quantum.qpu_topology import TopologyEdge
 
 from laboneq_applications.analysis.calibration_traces_rotation import (
@@ -190,7 +190,7 @@ def fit_data(
     qubit_pairs: list[list[str]],
     processed_data_dict: dict[str, dict[str, ArrayLike]],
     options: FitData2QOptions | None = None,
-) -> dict[str, ArrayLike[lmfit.model.ModelResult]]:
+) -> dict[TopologyEdgeKey, dict[str, lmfit.model.ModelResult]]:
     """Fit a cosine oscillatory decay model to the qubit e-state population.
 
     If this fit fails an exponential-decay model fit will be performed instead under
@@ -199,10 +199,7 @@ def fit_data(
     Arguments:
         qubit_pairs:
             The (control, target) qubit-UID pairs on which to run the task.
-            The control UIDs must exist in `processed_data_dict`. Note that
-            the task takes the qubit-pair UIDs rather than the topology
-            edges, so that its input remains serializable by the logbook
-            stores.
+            The control UIDs must exist in `processed_data_dict`.
         processed_data_dict:
             The processed data dictionary containing the qubit population to be fitted
             and the sweep points of the experiment.
@@ -212,7 +209,8 @@ def fit_data(
             for more details.
 
     Returns:
-        Dictionary with qubit UIDs as keys and the fit results for each qubit as values.
+        Dictionary with the keys of the `"cz"` edges as keys and, as values, the fit
+            results keyed by the index of the duration as a string.
     """
     opts = FitData2QOptions() if options is None else options
 
@@ -223,7 +221,7 @@ def fit_data(
     for q_control, q_target in qubit_pairs:
         amplitudes = processed_data_dict[q_control]["sweep_points_1d"]
         durations = processed_data_dict[q_control]["sweep_points_2d"]
-        edge_signature = f"cz:{q_control}:{q_target}"
+        edge_key = TopologyEdgeKey("cz", q_control, q_target)
         fit_per_durations = {}
         for index, duration in enumerate(durations):
             # perform one oscillatiory fit per length of cz
@@ -241,10 +239,10 @@ def fit_data(
                 fit_per_durations[str(index)] = fit_res
             except ValueError as err:
                 workflow.comment(
-                    f"Fit failed for {edge_signature} at duration {duration}: {err}."
+                    f"Fit failed for {edge_key} at duration {duration}: {err}."
                 )
         # add list of fits per edge
-        fit_results[edge_signature] = fit_per_durations
+        fit_results[edge_key] = fit_per_durations
 
     return fit_results
 
@@ -324,9 +322,9 @@ def plot_population(
 def extract_edge_parameters(
     edges: list[TopologyEdge],
     processed_data_dict: dict[str, dict[str, ArrayLike]],
-    fit_results: dict[str, dict[float, lmfit.model.ModelResult]],
+    fit_results: dict[TopologyEdgeKey, dict[str, lmfit.model.ModelResult]],
     options: ExtractEdgeParametersOptions | None = None,
-) -> dict[str, dict[str, dict[str, int | float | unc.core.Variable | None]]]:
+) -> dict[str, dict[TopologyEdgeKey, dict[str, dict]]]:
     """Extract the edge parameters from the fit results.
 
     The pi-pulse amplitude fitted at the target duration becomes the new gate
@@ -342,37 +340,34 @@ def extract_edge_parameters(
             See [ExtractEdgeParametersOptions][] for accepted options.
 
     Returns:
-        Dictionary with extracted tunable coupler parameters and the previous values
-            for those tunable coupler parameters. The dictionary has the following form:
+        Dictionary with the extracted pulse parameters of the edges and their
+            previous values, keyed by the edge keys, as accepted by `update_qpu`.
+            The dictionary has the following form:
 
             ```python
             {
                 "new_parameter_values": {
-                    c.uid: {
-                        tc_param_name: tc_param_value
+                    TopologyEdgeKey(tag, source_uid, target_uid): {
+                        edge_param_name: edge_param_value
                     },
                 }
                 "old_parameter_values": {
-                    c.uid: {
-                        tc_param_name: tc_param_value
+                    TopologyEdgeKey(tag, source_uid, target_uid): {
+                        edge_param_name: edge_param_value
                     },
                 }
             }
             ```
 
             If the `do_fitting` option is False, the `new_parameter_values` are not
-            extracted and the function only returns the `old_parameter_values`. If a
-            qubit UID is not found in `fit_results`, the `new_parameter_values` entry
-            for that qubit is left empty.
+            extracted and the function only returns the `old_parameter_values`. If an
+            edge is not found in `fit_results`, the `new_parameter_values` entry
+            for that edge is left empty.
     """
     opts = ExtractEdgeParametersOptions() if options is None else options
     edge_parameters = {
-        "old_parameter_values": {
-            f"{e.tag}:{e.source_node.uid}:{e.target_node.uid}": {} for e in edges
-        },
-        "new_parameter_values": {
-            f"{e.tag}:{e.source_node.uid}:{e.target_node.uid}": {} for e in edges
-        },
+        "old_parameter_values": {e.key: {} for e in edges},
+        "new_parameter_values": {e.key: {} for e in edges},
     }
 
     for e in edges:
@@ -382,9 +377,7 @@ def extract_edge_parameters(
         # extract target duration for the fit, by default the middle duration
         target_index = len(durations) // 2
         target_duration = durations[target_index]
-        # extract edge key and signature
-        edge_key = f"{e.tag}:{e.source_node.uid}:{e.target_node.uid}"
-        edge_signature = edge_key
+        edge_key = e.key
         # the gate drives the qubit flux line when the edge defines a control
         # pulse, and the coupler otherwise
         qubit_driven = e.parameters.control_pulse is not None
@@ -397,14 +390,14 @@ def extract_edge_parameters(
             old_pulses["control_pulse"] = old_control_pulse
         edge_parameters["old_parameter_values"][edge_key] = old_pulses
 
-        if not (opts.do_fitting and edge_signature in fit_results):
+        if not (opts.do_fitting and edge_key in fit_results):
             continue
 
         # Extract and store the new pi and pi-half pulse amplitude values
-        fit_res = fit_results[edge_signature].get(str(target_index))
+        fit_res = fit_results[edge_key].get(str(target_index))
         if fit_res is None:
             workflow.comment(
-                f"No fit result at the target duration for {edge_signature}, "
+                f"No fit result at the target duration for {edge_key}, "
                 "skipping new parameter extraction."
             )
             continue
@@ -435,7 +428,7 @@ def extract_edge_parameters(
             workflow.log(
                 logging.ERROR,
                 "Could not extract cz pulse amplitudes for %s.",
-                edge_signature,
+                edge_key,
             )
             continue
 
@@ -458,7 +451,7 @@ def extract_edge_parameters(
 @workflow.task
 def plot_fitted_frequencies(
     processed_data_dict: dict[str, dict[str, ArrayLike]],
-    fit_results: dict[str, ArrayLike[lmfit.model.ModelResult]],
+    fit_results: dict[TopologyEdgeKey, dict[str, lmfit.model.ModelResult]],
     frequency_scaling_factor: float = 1e-3,
     options: PlotPopulationOptions | None = None,
 ) -> dict:
@@ -475,8 +468,8 @@ def plot_fitted_frequencies(
     """
     opts = PlotPopulationOptions() if options is None else options
     figures = {}
-    for edge_signature, result_dict in fit_results.items():
-        q0 = edge_signature.split(":")[1]
+    for edge_key, result_dict in fit_results.items():
+        q0 = edge_key.source_node
         durations = processed_data_dict[q0]["sweep_points_2d"]
         durations_to_plot = []
         fitted_frequencies_to_plot = []

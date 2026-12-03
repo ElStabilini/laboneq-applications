@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 
 import uncertainties as unc
 from laboneq import workflow
-from laboneq.dsl.quantum import QPU
+from laboneq.dsl.quantum import QPU, TopologyEdgeKey
 from laboneq.dsl.quantum.qpu_topology import TopologyEdge
 from laboneq.simple import dsl
 
@@ -257,15 +257,12 @@ def fit_data(
     processed_data_dict_control: dict[str, dict[str, ArrayLike]],
     processed_data_dict_target: dict[str, dict[str, ArrayLike]],
     options: FitDataOptions | None = None,
-) -> dict[str, lmfit.model.ModelResult]:
+) -> dict[TopologyEdgeKey, dict[str, lmfit.model.ModelResult | None]]:
     """Perform a fit of a cosine model to the data.
 
     Arguments:
         qubit_pairs:
             The (control, target) qubit-UID pairs on which to run the task.
-            Note that the task takes the qubit-pair UIDs rather than the
-            topology edges, so that its input remains serializable by the
-            logbook stores.
         processed_data_dict_control:
             The processed data dictionary for the control qubits, returned by
             calculate_qubit_population.
@@ -277,7 +274,8 @@ def fit_data(
             the docstring of this class for accepted options.
 
     Returns:
-        dict with qubit UIDs as keys and the fit results for each qubit as keys.
+        Dictionary with the keys of the `"cz"` edges as keys and the fit results of
+            the control and target qubits as values.
     """
     opts = FitDataOptions() if options is None else options
     fit_results = {}
@@ -292,7 +290,7 @@ def fit_data(
         data_to_fit_target = processed_data_dict_target[q_target][
             "population" if opts.do_rotation else "data_raw"
         ]
-        edge_signature = f"cz:{q_control}:{q_target}"
+        edge_key = TopologyEdgeKey("cz", q_control, q_target)
         try:
             fit_res_control = cosine_oscillatory_fit(
                 swpts_fit,
@@ -304,13 +302,13 @@ def fit_data(
                 data_to_fit_target,
                 param_hints=opts.fit_parameters_hints,
             )
-            fit_results[edge_signature] = {
+            fit_results[edge_key] = {
                 "fit_results_control": fit_res_control,
                 "fit_results_target": fit_res_target,
             }
         except ValueError as err:
-            workflow.comment(f"Fit failed for {edge_signature}: {err}.")
-            fit_results[edge_signature] = {
+            workflow.comment(f"Fit failed for {edge_key}: {err}.")
+            fit_results[edge_key] = {
                 "fit_results_control": None,
                 "fit_results_target": None,
             }
@@ -321,9 +319,9 @@ def fit_data(
 @workflow.task(save=False)
 def extract_edge_parameters(
     edges: list[TopologyEdge],
-    fit_results: dict[str, lmfit.model.ModelResult],
+    fit_results: dict[TopologyEdgeKey, dict[str, lmfit.model.ModelResult | None]],
     options: ExtractEdgeParametersOptions | None = None,
-) -> dict[str, dict[str, dict[str, int | float | unc.core.Variable | None]]]:
+) -> dict[str, dict[TopologyEdgeKey, dict[str, int | float | unc.core.Variable]]]:
     """Extract the edge parameters from the fit results.
 
     Arguments:
@@ -334,42 +332,37 @@ def extract_edge_parameters(
             See [ExtractEdgeParametersOptions][] for accepted options.
 
     Returns:
-        Dictionary with extracted tunable coupler parameters and the previous values
-            for those tunable coupler parameters. The dictionary has the following form:
+        Dictionary with the extracted phase-correction angles and their previous
+            values, keyed by the edge keys, as accepted by `update_qpu`. The
+            dictionary has the following form:
 
             ```python
             {
                 "new_parameter_values": {
-                    c.uid: {
-                        tc_param_name: tc_param_value
+                    TopologyEdgeKey(tag, source_uid, target_uid): {
+                        edge_param_name: edge_param_value
                     },
                 }
                 "old_parameter_values": {
-                    c.uid: {
-                        tc_param_name: tc_param_value
+                    TopologyEdgeKey(tag, source_uid, target_uid): {
+                        edge_param_name: edge_param_value
                     },
                 }
             }
             ```
 
             If the `do_fitting` option is False, the `new_parameter_values` are not
-            extracted and the function only returns the `old_parameter_values`. If a
-            qubit UID is not found in `fit_results`, the `new_parameter_values` entry
-            for that qubit is left empty.
+            extracted and the function only returns the `old_parameter_values`. If an
+            edge is not found in `fit_results`, the `new_parameter_values` entry
+            for that edge is left empty.
     """
     edge_parameters = {
-        "old_parameter_values": {
-            f"{e.tag}:{e.source_node.uid}:{e.target_node.uid}": {} for e in edges
-        },
-        "new_parameter_values": {
-            f"{e.tag}:{e.source_node.uid}:{e.target_node.uid}": {} for e in edges
-        },
+        "old_parameter_values": {e.key: {} for e in edges},
+        "new_parameter_values": {e.key: {} for e in edges},
     }
 
     for e in edges:
-        # extract edge key and signature
-        edge_key = f"{e.tag}:{e.source_node.uid}:{e.target_node.uid}"
-        edge_signature = edge_key
+        edge_key = e.key
 
         # Store the previous phase-correction angles of the edge
         old_angles = {
@@ -378,13 +371,12 @@ def extract_edge_parameters(
         }
         edge_parameters["old_parameter_values"][edge_key] = old_angles
         # get the two fits; fit_data omits the edge entirely if fitting was not done
-        fits = fit_results.get(edge_signature, {})
+        fits = fit_results.get(edge_key, {})
         fit_control = fits.get("fit_results_control")
         fit_result_target = fits.get("fit_results_target")
         if fit_control is None or fit_result_target is None:
             workflow.comment(
-                f"No fit results for {edge_signature}, "
-                f"skipping new parameter extraction."
+                f"No fit results for {edge_key}, skipping new parameter extraction."
             )
         else:
             # collect values for angle correction

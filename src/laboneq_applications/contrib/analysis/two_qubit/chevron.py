@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 import matplotlib.pyplot as plt
 import numpy as np
 from laboneq import workflow
-from laboneq.dsl.quantum import QPU
+from laboneq.dsl.quantum import QPU, TopologyEdgeKey
 from laboneq.dsl.quantum.qpu_topology import TopologyEdge
 
 from laboneq_applications.analysis.calibration_traces_rotation import (
@@ -184,7 +184,7 @@ def fit_data(
     qubit_pairs: list[list[str]],
     processed_data_dict: dict[str, dict[str, ArrayLike]],
     options: FitData2QOptions | None = None,
-) -> dict[str, dict[str, float]]:
+) -> dict[TopologyEdgeKey, dict[str, float]]:
     """Extract the point of maximum interaction from the chevron pattern.
 
     Finds the (duration, amplitude) sweep point at which the target-qubit
@@ -193,10 +193,7 @@ def fit_data(
     Arguments:
         qubit_pairs:
             The (source, target) qubit-UID pairs on which to run the task.
-            The target UIDs must exist in `processed_data_dict`. Note that
-            the task takes the qubit-pair UIDs rather than the topology
-            edges, so that its input remains serializable by the logbook
-            stores.
+            The target UIDs must exist in `processed_data_dict`.
         processed_data_dict:
             The processed data dictionary containing the qubit population
             and the sweep points of the experiment.
@@ -206,8 +203,8 @@ def fit_data(
             for more details.
 
     Returns:
-        Dictionary with edge signatures as keys and dictionaries with the
-            "duration" and "amplitude" values of the maximum-population point
+        Dictionary with the keys of the `"cz"` edges as keys and dictionaries with
+            the "duration" and "amplitude" values of the maximum-population point
             as values.
     """
     opts = FitData2QOptions() if options is None else options
@@ -217,7 +214,7 @@ def fit_data(
         return fit_results
 
     for q_source, q_target in qubit_pairs:
-        edge_signature = f"cz:{q_source}:{q_target}"
+        edge_key = TopologyEdgeKey("cz", q_source, q_target)
         data = processed_data_dict[q_target]["population"]
         amplitudes = processed_data_dict[q_target]["sweep_points_1d"]
         durations = processed_data_dict[q_target]["sweep_points_2d"]
@@ -226,7 +223,7 @@ def fit_data(
         # i.e. (durations, amplitudes), because the duration sweep is the
         # outermost one
         max_row, max_col = np.unravel_index(np.argmax(data, axis=None), data.shape)
-        fit_results[edge_signature] = {
+        fit_results[edge_key] = {
             "duration": durations[max_row],
             "amplitude": amplitudes[max_col],
         }
@@ -309,9 +306,9 @@ def plot_population(
 def extract_edge_parameters(
     edges: list[TopologyEdge],
     processed_data_dict: dict[str, dict[str, ArrayLike]],
-    fit_results: dict[str, dict[str, float]],
+    fit_results: dict[TopologyEdgeKey, dict[str, float]],
     options: ExtractEdgeParametersOptions | None = None,
-) -> dict[str, dict[tuple[str, str, str], dict[str, int | float | None]]]:
+) -> dict[str, dict[TopologyEdgeKey, dict[str, dict]]]:
     """Extract the edge parameters from the fit results.
 
     The (duration, amplitude) point of maximum interaction found by `fit_data`
@@ -330,18 +327,18 @@ def extract_edge_parameters(
     Returns:
         Dictionary with extracted edge parameters and the previous values for
             those edge parameters. The keys of the inner dictionaries are the edge
-            keys `(tag, source node UID, target node UID)`, as accepted by
-            `update_qpu`. The dictionary has the following form:
+            keys, as accepted by `update_qpu`. The dictionary has the following
+            form:
 
             ```python
             {
                 "new_parameter_values": {
-                    "tag:source_uid:target_uid": {
+                    TopologyEdgeKey(tag, source_uid, target_uid): {
                         edge_param_name: edge_param_value
                     },
                 }
                 "old_parameter_values": {
-                    "tag:source_uid:target_uid": {
+                    TopologyEdgeKey(tag, source_uid, target_uid): {
                         edge_param_name: edge_param_value
                     },
                 }
@@ -354,17 +351,12 @@ def extract_edge_parameters(
             entry for that edge is left empty.
     """
     edge_parameters = {
-        "old_parameter_values": {
-            f"{e.tag}:{e.source_node.uid}:{e.target_node.uid}": {} for e in edges
-        },
-        "new_parameter_values": {
-            f"{e.tag}:{e.source_node.uid}:{e.target_node.uid}": {} for e in edges
-        },
+        "old_parameter_values": {e.key: {} for e in edges},
+        "new_parameter_values": {e.key: {} for e in edges},
     }
 
     for e in edges:
-        edge_key = f"{e.tag}:{e.source_node.uid}:{e.target_node.uid}"
-        edge_signature = edge_key
+        edge_key = e.key
 
         # the gate drives the qubit flux line when the edge defines a control
         # pulse, and the coupler otherwise
@@ -378,24 +370,23 @@ def extract_edge_parameters(
             old_pulses["control_pulse"] = old_control_pulse
         edge_parameters["old_parameter_values"][edge_key] = old_pulses
 
-        if edge_signature not in fit_results:
+        if edge_key not in fit_results:
             workflow.comment(
-                f"No fit results for {edge_signature}, "
-                "skipping new parameter extraction."
+                f"No fit results for {edge_key}, skipping new parameter extraction."
             )
             continue
 
         # extract the point of maximum interaction; the gate reads its length from
         # the coupler pulse and its amplitude from the pulse that drives it
         new_coupler_pulse = dict(old_coupler_pulse)
-        new_coupler_pulse["length"] = fit_results[edge_signature]["duration"]
+        new_coupler_pulse["length"] = fit_results[edge_key]["duration"]
         new_pulses = {"coupler_pulse": new_coupler_pulse}
         if qubit_driven:
             new_control_pulse = dict(old_control_pulse)
-            new_control_pulse["amplitude"] = fit_results[edge_signature]["amplitude"]
+            new_control_pulse["amplitude"] = fit_results[edge_key]["amplitude"]
             new_pulses["control_pulse"] = new_control_pulse
         else:
-            new_coupler_pulse["amplitude"] = fit_results[edge_signature]["amplitude"]
+            new_coupler_pulse["amplitude"] = fit_results[edge_key]["amplitude"]
         edge_parameters["new_parameter_values"][edge_key] = new_pulses
 
     return edge_parameters

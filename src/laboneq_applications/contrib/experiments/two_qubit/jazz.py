@@ -50,7 +50,7 @@ from laboneq_applications.qpu_types.tunable_transmon import (
 from laboneq_applications.tasks import extract_edges_from_qubit_pairs
 from laboneq_applications.tasks.parameter_updating import (
     temporary_qpu,
-    update_qpu_edges,
+    update_qpu,
 )
 
 if TYPE_CHECKING:
@@ -84,7 +84,7 @@ def experiment_workflow(
     - [compile_experiment][]
     - [run_experiment][]
     - [analysis_workflow][]
-    - [update_qpu_edges][]
+    - [update_qpu][]
 
     Arguments:
         session:
@@ -133,7 +133,7 @@ def experiment_workflow(
         )
         edge_parameters = analysis_result.output
         with workflow.if_(options.update):
-            update_qpu_edges(qpu, edge_parameters["new_parameter_values"])
+            update_qpu(qpu, edge_parameters["new_parameter_values"])
 
     workflow.return_(result)
 

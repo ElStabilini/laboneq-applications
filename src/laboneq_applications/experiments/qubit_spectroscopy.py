@@ -42,7 +42,7 @@ from laboneq_applications.tasks import (
 )
 
 if TYPE_CHECKING:
-    from laboneq.dsl.quantum import QuantumParameters
+    from laboneq.dsl.quantum import QuantumParameters, TopologyEdgeKey
     from laboneq.dsl.quantum.qpu import QPU
     from laboneq.dsl.session import Session
     from laboneq.workflow import WorkflowResult
@@ -58,7 +58,7 @@ def experiment_workflow(
     *,
     frequencies: QubitSweepPoints,
     evaluation_parameters: dict[str, Any] | None = None,
-    temporary_parameters: dict[str | tuple[str, str, str], dict | QuantumParameters]
+    temporary_parameters: dict[str | TopologyEdgeKey, dict | QuantumParameters]
     | None = None,
     options: TuneUpWorkflowOptions | None = None,
 ) -> None:
@@ -101,8 +101,8 @@ def experiment_workflow(
         temporary_parameters:
             The temporary parameters with which to update the quantum elements and
             topology edges. For quantum elements, the dictionary key is the quantum
-            element UID. For topology edges, the dictionary key is the edge tuple
-            `(tag, source node UID, target node UID)`.
+            element UID. For topology edges, the dictionary key is the
+            [TopologyEdgeKey][laboneq.dsl.quantum.TopologyEdgeKey].
         options:
             The options for building the workflow.
             In addition to options from

@@ -1,3 +1,21 @@
+# laboneq_applications 27.1.0b2 (2026-12-03)
+
+## Features
+
+- **Breaking change:** The analyses of the `chevron`, `jazz` and `phase_correction` contrib experiments key their edge parameters and fit results by `TopologyEdgeKey` instead of strings of the form `"tag:source:target"`, and the experiments update the QPU with `update_qpu`. Look up an entry with `TopologyEdgeKey("cz", "q0", "q1")` or the tuple `("cz", "q0", "q1")` instead of `"cz:q0:q1"`.
+
+## Bug Fixes
+
+- Fixed a bug where running the `zz_coupling_strength` contrib experiment with both the `evaluate` and `update` options failed. The `evaluate_experiment` task now keys the evaluation flags by coupler UID.
+- Fixed a bug where trying to save the `para_cz_*` contrib experiments to a `FolderStore` resulted in a `SerializationNotSupportedError`. Their analysis workflows now key the edge parameters by `TopologyEdgeKey` instead of plain tuples.
+- Fixed a bug where running the `drag_q_scaling` experiment on a single qubit with the `evaluate` option raised a `TypeError`.
+- Fixed a bug where running the contrib `time_rabi` experiment with the `evaluate` option raised a `TypeError`. Its analysis workflow returns the extracted qubit parameters, like the `amplitude_rabi` analysis.
+
+## Deprecation Notices
+
+- The `update_qpu_edges` task is deprecated and will be removed in v27.4.0. It emits a `FutureWarning`. Use `update_qpu` with edge keys of type `TopologyEdgeKey` instead, which the logbook stores can save.
+
+
 # laboneq_applications 27.1.0b1 (2026-11-19)
 
 ## Features

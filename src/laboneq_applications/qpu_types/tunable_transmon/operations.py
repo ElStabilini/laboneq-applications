@@ -12,7 +12,7 @@ import numpy as np
 from laboneq.dsl.calibration import Calibration, Oscillator
 from laboneq.dsl.enums import ModulationType
 from laboneq.dsl.parameter import SweepParameter
-from laboneq.simple import SectionAlignment, dsl
+from laboneq.simple import AcquisitionType, SectionAlignment, dsl
 
 from laboneq_applications.typing import QuantumElements
 
@@ -254,6 +254,7 @@ class TunableTransmonOperations(dsl.QuantumOperations):
         | Literal["default", "continuous", "optimal"]
         | None = None,
         readout_amplitude: float | SweepParameter | None = None,
+        acquisition_type: AcquisitionType | None = None,
     ) -> None:
         """Perform a measurement on the qubit.
 
@@ -305,6 +306,14 @@ class TunableTransmonOperations(dsl.QuantumOperations):
             readout_amplitude:
                 Overrides the `readout_amplitude` parameter of the specified
                 quantum element `q` for this measure operation.
+            acquisition_type:
+                Acquisition type for this measurement.
+                Defaults to the type set in the enclosing real-time loop.
+                Supported only on ZQCS.
+
+        !!! version-added "Added in version 27.1.0"
+            Added `acquisition_type` parameter that overrides the acquisition type
+            set in the real-time loop.
         """
         measure_line, ro_params = q.readout_parameters()
         acquire_line, ro_int_params = q.readout_integration_parameters()
@@ -324,6 +333,7 @@ class TunableTransmonOperations(dsl.QuantumOperations):
             integration_kernel=kernels,
             integration_length=ro_int_params["length"],
             reset_delay=None,
+            acquisition_type=acquisition_type,
         )
 
     @dsl.quantum_operation
@@ -334,6 +344,7 @@ class TunableTransmonOperations(dsl.QuantumOperations):
         kernel_pulses: list[dict]
         | Literal["default", "optimal", "continuous"]
         | None = None,
+        acquisition_type: AcquisitionType | None = None,
     ) -> None:
         """Perform an acquisition on the qubit.
 
@@ -371,6 +382,14 @@ class TunableTransmonOperations(dsl.QuantumOperations):
                 completely specify a kernel pulse and its parameters (i.e.
                 they must include the `function` parameter and all of its
                 arguments).
+            acquisition_type:
+                Acquisition type for this acquire operation.
+                Defaults to the type set in the enclosing real-time loop.
+                Supported only on ZQCS.
+
+        !!! version-added "Added in version 27.1.0"
+            Added `acquisition_type` parameter that overrides the acquisition type
+            set in the real-time loop.
         """
         acquire_line, ro_int_params = q.readout_integration_parameters()
         kernels = q.get_integration_kernels(kernel_pulses)
@@ -380,6 +399,7 @@ class TunableTransmonOperations(dsl.QuantumOperations):
             handle=handle,
             kernel=kernels,
             length=ro_int_params["length"],
+            acquisition_type=acquisition_type,
         )
 
     @dsl.quantum_operation
